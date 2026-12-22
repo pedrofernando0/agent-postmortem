@@ -4,7 +4,7 @@ Your AI coding agent keeps making the same mistakes. Reading 150 MB of logs by h
 
 agent-postmortem turns messy local AI coding CLI logs into evidence-verified decisions. Every finding quotes the exact line it came from. A second, adversarial pass tries to reject it. You decide in an offline workbench. Only your approved decisions go back to your agent.
 
-<video src="https://github.com/pedrofernando0/agent-postmortem/releases/download/v0.1.0/demo_workbench.mp4" poster="https://raw.githubusercontent.com/pedrofernando0/agent-postmortem/main/docs/assets/social_preview.png" controls muted playsinline width="100%"></video>
+[![agent-postmortem: click to play the 20-second demo MP4](docs/assets/social_preview.png)](https://github.com/pedrofernando0/agent-postmortem/releases/download/v0.1.0/demo_workbench.mp4)
 
 ![agent-postmortem workbench showing a verified verbatim excerpt from synthetic demo logs](docs/assets/demo_workbench.png)
 
