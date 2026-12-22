@@ -4,11 +4,9 @@ Seu agente de IA para código repete os mesmos erros. Ler 150 MB de logs na mão
 
 O agent-postmortem pega logs locais de CLIs de programação com IA e transforma em decisões com evidência conferida. Cada achado traz um trecho literal da fonte. Uma segunda passada tenta derrubar esse achado. Você decide no workbench offline. Só as decisões aprovadas voltam para o agente.
 
-[![agent-postmortem: decisões verificadas por evidência a partir de logs de IA. Clique para ver a demo de 20 segundos.](docs/assets/social_preview.png)](https://github.com/pedrofernando0/agent-postmortem/releases/download/v0.1.0/demo_workbench.mp4)
+<video src="https://github.com/pedrofernando0/agent-postmortem/releases/download/v0.1.0/demo_workbench.mp4" poster="https://raw.githubusercontent.com/pedrofernando0/agent-postmortem/main/docs/assets/social_preview.png" controls muted playsinline width="100%"></video>
 
-[Ver a demo de 20 segundos (MP4, anexado ao release v0.1.0)](https://github.com/pedrofernando0/agent-postmortem/releases/download/v0.1.0/demo_workbench.mp4) · [Captura do workbench em tamanho real](docs/assets/demo_workbench.png)
-
-O vídeo `demo_workbench.mp4` está anexado ao release `v0.1.0`.
+![Workbench do agent-postmortem mostrando um trecho literal verificado dos logs sintéticos](docs/assets/demo_workbench.png)
 
 *Workbench de demonstração com logs sintéticos em `examples/demo_sessions/`. Execuções reais ficam locais em `data/` e `runs/`.*
 
