@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision workbench</title>
+<style>
+:root{
+  /* type */
+  --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"Liberation Sans","Helvetica Neue",Arial,sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular","SF Mono","Cascadia Code",Menlo,Consolas,"Liberation Mono",monospace;
+  --fs-0:16px;
+  --fs-1:20px;
+  --fs-2:25px;
+  --fs-3:31px;
+  --fs-4:39px;
+  --lh-body:1.5; --lh-tight:1.2;
+  --fw-regular:400; --fw-strong:600;
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
+  --r-1:4px;
+  --r-2:6px;
+  --r-3:8px;
+  --hair:1px;
+  --dur:120ms; --ease:cubic-bezier(.2,.6,.2,1);
+  --shadow-overlay:0 12px 32px rgba(10,16,20,.18);
+}
+:root,[data-theme="light"]{
+  --paper:#F4F5F3; --surface:#FFFFFF; --surface-2:#ECEFED; --hover:#E6EBE9;
+  --ink:#14191C; --muted:#465257; --faint:#5A666C;
+  --line:#D2D8D6; --line-strong:#76838A;
+  --accent:#0A5C6E; --accent-ink:#0A5C6E; --accent-wash:#E2EEF0; --on-accent:#FFFFFF;
+  --focus:#0A5C6E;
+  --ok:#1E6B35; --ok-wash:#E5F1E8;
+  --warn:#835600; --warn-wash:#FAF0DA;
+  --danger:#A12A2A; --danger-wash:#FAE8E6;
+  --pending:#5A666C;
+  --backdrop:rgba(10,16,20,.5);
+}
+[data-theme="dark"]{
+  --paper:#0E1214; --surface:#151B1E; --surface-2:#1C2428; --hover:#222C31;
+  --ink:#E8EDEE; --muted:#B3BFC3; --faint:#97A6AC;
+  --line:#2B363B; --line-strong:#6E7E85;
+  --accent:#7FCFDF; --accent-ink:#8ED6E4; --accent-wash:#13323A; --on-accent:#08191D;
+  --focus:#8ED6E4;
+  --ok:#7FCB8F; --ok-wash:#15301C;
+  --warn:#E8BF62; --warn-wash:#33290E;
+  --danger:#F0948C; --danger-wash:#3A1E1E;
+  --pending:#97A6AC;
+  --backdrop:rgba(0,0,0,.62);
+  --shadow-overlay:0 12px 32px rgba(0,0,0,.5);
+}
+:root{
+  color-scheme:light;
+  --bg:var(--paper); --side-bg:var(--paper); --reading-bg:var(--surface); --input-bg:var(--surface); --hover-bg:var(--hover);
+  --placeholder:var(--faint); --input-border:var(--line-strong); --current-bg:var(--accent-wash); --key-bg:var(--surface);
+  --primary-bg:var(--accent); --primary-ink:var(--on-accent); --strip-bg:var(--surface);
+  --warn-bg:var(--warn-wash); --warn-border:var(--warn); --conflict-bg:var(--danger-wash); --conflict-border:var(--danger); --dep-bg:var(--warn-wash); --dep-border:var(--warn);
+  --status-approved:var(--ok); --status-deferred:var(--warn); --status-rejected:var(--danger); --status-pending:var(--pending);
+  --on-status:var(--surface); --footer-shadow:none;
+  --font-text:var(--font-ui);
+  --fs-16:var(--fs-0); --fs-18:var(--fs-1); --fs-22:var(--fs-2); --fs-28:var(--fs-2); --fs-36:var(--fs-3);
+  --s1:var(--s-1); --s2:var(--s-2); --s3:var(--s-3); --s4:var(--s-4); --s5:var(--s-5); --s6:var(--s-6); --s7:var(--s-7);
+  --topbar-h:56px; --mobile-bar-h:72px; --wb-footer-h:97px;
+}
+[data-theme="dark"]{color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{height:100%;overflow:clip;scroll-padding-bottom:calc(var(--wb-footer-h) + 16px)}
+body{margin:0;height:100vh;height:100dvh;min-height:0;overflow:clip;font-family:var(--font-ui);font-size:var(--fs-0);line-height:var(--lh-body);background:var(--paper);color:var(--ink);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+h1,h2,h3{line-height:var(--lh-tight);margin:0;font-weight:var(--fw-strong)}
+h1,h2{letter-spacing:-0.01em}
+p{margin:0}
+button,input,select,textarea{font-family:inherit;font-size:var(--fs-0)}
+::placeholder{color:var(--placeholder);opacity:1}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+:focus{outline-color:var(--focus)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.mono{font-family:var(--font-mono)}
+.muted{color:var(--muted)}
+.topbar{flex:0 0 var(--topbar-h);height:var(--topbar-h);display:flex;align-items:center;gap:var(--s-5);padding:0 var(--s-4);background:var(--surface);border-bottom:1px solid var(--line)}
+.brand-lockup{display:inline-flex;align-items:center;gap:var(--s-3);min-width:0;white-space:nowrap}
+.brand-mark{display:inline-flex;align-items:center;color:var(--accent);flex:0 0 auto}
+.brand-mark svg{width:16px;height:16px;display:block}
+.wordmark{font-family:var(--font-mono);font-size:var(--fs-0);color:var(--ink)}
+.brand-sep{width:1px;height:24px;background:var(--line);flex:0 0 1px}
+.brand{font-size:var(--fs-0);font-weight:var(--fw-strong);color:var(--ink);white-space:nowrap}
+.tabs{display:flex;height:40px;align-items:stretch;border:1px solid var(--line-strong);border-radius:var(--r-1);overflow:hidden;background:var(--surface)}
+.tab{background:var(--surface);border:0;color:var(--muted);cursor:pointer;padding:0 var(--s-4);font-size:var(--fs-0);min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-1);white-space:nowrap;transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.tab:hover{background:var(--hover)}
+.tab[aria-current="page"]{color:var(--ink);font-weight:var(--fw-strong);background:var(--accent-wash);box-shadow:inset 0 -2px 0 var(--accent)}
+.pending-count{font-weight:var(--fw-strong);font-variant-numeric:tabular-nums}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:var(--s-2)}
+.save-state{color:var(--muted);white-space:nowrap;font-size:var(--fs-0);display:inline-flex;align-items:center;gap:var(--s-1)}
+.save-state svg{width:20px;height:20px;flex:0 0 20px}
+.save-state.is-fail{color:var(--danger);font-weight:var(--fw-strong);white-space:normal}
+.lang-btn{min-height:40px;height:40px;padding:0;font-size:var(--fs-0);white-space:nowrap;flex:0 0 auto;border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);overflow:hidden;display:inline-flex;align-items:stretch}
+.lang-opt{color:var(--muted);font-weight:400;display:inline-flex;align-items:center;padding:0 10px}
+.lang-opt.is-active{color:var(--on-accent);background:var(--accent);font-weight:var(--fw-strong)}
+.lang-sep{display:none}
+.icon-btn{width:40px;height:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 40px;border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--ink);cursor:pointer}
+.icon-btn:hover{background:var(--hover)}
+.icon-btn svg{width:20px;height:20px;display:block;flex:0 0 20px}
+.lang-btn:hover{background:var(--surface)}
+.strip{flex:0 0 auto}
+.readout-rail{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--s-2) var(--s-5);padding:var(--s-2) var(--s-4);background:var(--surface);border-bottom:1px solid var(--line);font-family:var(--font-mono);font-size:var(--fs-0);line-height:1.5;color:var(--muted);font-variant-numeric:tabular-nums}
+.rail-offline{display:inline-flex;align-items:center;gap:var(--s-2);min-width:0;color:var(--muted);font-family:var(--font-ui);flex:1 1 auto;order:0}
+.rail-offline svg{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
+.strip-full{overflow-wrap:anywhere;white-space:normal;overflow:visible;min-width:0}
+.strip-short{display:none;white-space:normal;overflow:visible;min-width:0}
+.rail-count-short{display:none}
+.rail-ticks{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;align-items:center;flex:0 0 auto;order:1}
+.tick{width:10px;height:10px;flex:0 0 10px;border:1px solid var(--line-strong);border-radius:2px;background:var(--surface)}
+.tick-approved{background:var(--ok);border-color:var(--ok)}
+.tick-deferred{background:var(--warn);border-color:var(--warn)}
+.tick-rejected{background:var(--danger);border-color:var(--danger)}
+.tick-pending{background:transparent}
+.tick.is-current{border:2px solid var(--accent);outline:none}
+.rail-current{color:var(--ink);font-weight:var(--fw-strong);overflow-wrap:anywhere;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 0 auto;max-width:200px;order:3}
+.rail-counts{display:inline-flex;flex-wrap:wrap;gap:var(--s-1) var(--s-2);color:var(--muted);flex:0 0 auto;order:2;margin-left:auto}
+.rail-counts-vis{display:inline-flex;flex-wrap:wrap;gap:var(--s-1) var(--s-2);align-items:baseline}
+.rail-count-item{white-space:nowrap}
+.rail-count-item strong{color:var(--ink);font-weight:var(--fw-strong)}
+.rail-sep{color:var(--faint)}
+.btn{font-size:var(--fs-0);font-weight:var(--fw-strong);min-height:40px;padding:0 var(--s-4);border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2);line-height:1.5;transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease)}
+.btn:hover{background:var(--hover)}
+.btn:disabled{opacity:1;color:var(--faint);background:var(--surface-2);border-color:var(--line-strong);cursor:not-allowed}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--accent-ink)}
+.btn-ghost:hover{background:var(--hover);text-decoration:underline}
+.btn-ghost:disabled{background:transparent;border-color:transparent;color:var(--faint);text-decoration:none}
+.btn-primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent)}
+.btn-primary:disabled{background:var(--surface-2);color:var(--faint);border-color:var(--line-strong)}
+.btn-danger{color:var(--danger);border-color:var(--danger);background:var(--surface)}
+.btn-danger:hover{background:var(--danger-wash)}
+.lang-btn.lang-btn{padding:0;gap:0}
+main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:clip}
+.view{flex:1 1 auto;min-height:0;height:100%;overflow:hidden}
+.view[hidden]{display:none}
+.view-title{font-size:var(--fs-3);font-weight:var(--fw-strong);margin-bottom:var(--s-2)}
+.source-meta{color:var(--muted);font-size:var(--fs-0);margin-bottom:var(--s-4);line-height:1.5;overflow-wrap:anywhere}
+#view-decidir{display:grid;grid-template-columns:320px minmax(0,1fr);height:100%;min-height:0;overflow:hidden;background:var(--surface)}
+#view-decidir[hidden]{display:none}
+.work-main{display:grid;grid-template-columns:minmax(0,1fr) 360px;height:100%;min-height:0;min-width:0;overflow:hidden}
+.queue-open-btn{display:none}
+.mobile-bar{display:none}
+.drawer-close{display:none}
+#queue{background:var(--paper);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;position:relative}
+.queue-head{padding:var(--s-3);border-bottom:1px solid var(--line);flex:0 0 auto}
+.progress-text{font-size:var(--fs-0);color:var(--ink);margin-bottom:var(--s-1);line-height:1.5;font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.progress-bar{height:10px;border-radius:var(--r-1);background:var(--surface-2);border:1px solid var(--line-strong);overflow:hidden;margin-bottom:var(--s-3)}
+.progress-fill{height:100%;width:0;background:var(--accent)}
+.queue-search-row{display:flex;gap:var(--s-2);position:relative;align-items:stretch}
+#searchInput,select.input-text{width:100%;min-height:40px;padding:var(--s-2) var(--s-3);border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--ink)}
+#searchInput{flex:1 1 auto;min-width:0;font-size:var(--fs-0)}
+.filters-btn{flex:0 0 auto;padding:0 var(--s-3)}
+.filters-btn svg{width:20px;height:20px;flex:0 0 20px}
+.filters-panel{position:absolute;top:calc(100% + var(--s-1));left:0;right:0;z-index:40;background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-1);padding:var(--s-3);display:grid;grid-template-columns:1fr;gap:var(--s-3);box-shadow:var(--shadow-overlay)}
+.filters-panel label{display:block;font-size:var(--fs-0);color:var(--ink)}
+.filters-panel select{margin-top:var(--s-1)}
+.order-btn{margin-top:var(--s-2);width:100%;min-height:40px;text-align:left;justify-content:flex-start;padding:0 var(--s-1);border:0;background:none;color:var(--accent-ink)}
+.order-btn:hover{background:none;text-decoration:underline}
+.order-btn svg{width:20px;height:20px;flex:0 0 20px;display:block}
+.drawer-head{display:none}
+.queue-list{flex:1 1 auto;overflow-y:auto;padding:0 var(--s-2) var(--s-4);scroll-padding-top:44px;min-height:0;position:relative;background:var(--paper);contain:layout}
+.queue-group-title{position:sticky;top:0;z-index:4;display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-4);font-family:var(--font-mono);font-size:var(--fs-0);font-weight:var(--fw-strong);line-height:1.5;color:var(--faint);padding:var(--s-3);margin:0 calc(var(--s-2) * -1);background:var(--paper);border-bottom:1px solid var(--line)}
+.queue-group-count{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:400;flex:0 0 auto}
+.qrow{display:flex;gap:var(--s-3);width:100%;text-align:left;background:transparent;border:1px solid transparent;border-bottom:1px solid var(--line);border-radius:var(--r-1);padding:var(--s-2);cursor:pointer;min-height:44px;align-items:flex-start;color:var(--ink)}
+.qrow:hover{background:var(--hover)}
+.qrow.current{background:var(--accent-wash);border-color:var(--accent)}
+.qrow-icon{flex:0 0 16px;width:16px;height:16px;margin-top:2px;color:var(--pending)}
+.qrow-icon svg{width:16px;height:16px;display:block;flex:0 0 16px}
+.qrow-icon.is-approved{color:var(--ok)}
+.qrow-icon.is-deferred{color:var(--warn)}
+.qrow-icon.is-rejected{color:var(--danger)}
+.qrow-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.qrow-topline{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center;min-width:0}
+.qrow-id{font-family:var(--font-mono);font-weight:var(--fw-strong);color:var(--ink);overflow-wrap:anywhere}
+.qrow-statusword{font-family:var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+.qrow-statusword.statusword-approved{color:var(--ok)}
+.qrow-statusword.statusword-deferred{color:var(--warn)}
+.qrow-statusword.statusword-rejected{color:var(--danger)}
+.qrow-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-0);line-height:1.4;overflow-wrap:anywhere}
+.qrow-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-family:var(--font-mono);font-size:var(--fs-0);line-height:1.4;color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.conflict-mark{color:var(--danger);flex:0 0 16px;width:16px;height:16px;margin-top:2px;display:inline-flex;align-items:center;justify-content:center}
+.conflict-mark svg{width:16px;height:16px;display:block;flex:0 0 16px}
+.queue-empty{padding:var(--s-3);border-bottom:1px solid var(--line);flex:0 0 auto;background:var(--paper)}
+.queue-empty p{margin-bottom:var(--s-3)}
+.reading-col{overflow-y:auto;padding:var(--s-5) var(--s-5) var(--s-7);min-height:0;min-width:0;background:var(--surface);scroll-padding-bottom:24px;contain:layout}
+.reading-col>*{max-width:72ch}
+#secTable{max-width:none}
+#firstVisitHint{display:flex;gap:var(--s-2);align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-1);padding:var(--s-2) var(--s-3);margin-bottom:var(--s-4);line-height:1.5}
+#firstVisitHint>svg{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
+.hint-text{flex:1 1 auto;min-width:0}
+.hint-close{width:40px;height:40px;min-height:40px;flex:0 0 40px;padding:0;background:none;border:0;color:var(--ink);cursor:pointer;font-size:var(--fs-1);line-height:1.2;display:inline-flex;align-items:center;justify-content:center}
+.meta-line{display:flex;gap:var(--s-5);flex-wrap:wrap;align-items:flex-start;margin-bottom:var(--s-3);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s-3) 0;max-width:none}
+.meta-id{font-family:var(--font-mono);font-weight:var(--fw-strong);color:var(--ink);font-size:var(--fs-0);line-height:1.5;border:1px solid var(--line-strong);border-radius:var(--r-1);padding:0 6px;background:var(--surface-2);flex:0 0 auto;overflow-wrap:anywhere}
+.meta-def{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s-2) var(--s-5);margin:0;padding:0;line-height:1.5;flex:1 1 420px;min-width:0}
+.meta-item{min-width:0}
+.meta-def dt{font-family:var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+.meta-def dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.meta-priority{color:var(--accent-ink);font-weight:var(--fw-strong)}
+.decision-title{font-size:var(--fs-3);font-weight:var(--fw-strong);margin-bottom:var(--s-4)}
+@media (min-width:1280px){.decision-title{font-size:var(--fs-4)}}
+.decision-summary{font-size:var(--fs-1);line-height:1.5;color:var(--muted);margin-bottom:var(--s-6);max-width:68ch}
+.reading-col section{margin-bottom:var(--s-6)}
+.sec-heading{font-size:var(--fs-2);font-weight:var(--fw-strong);margin-bottom:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-5)}
+.sec-why .sec-heading::before{content:"01";font-family:var(--font-mono);font-size:var(--fs-0);font-weight:400;color:var(--muted);margin-right:var(--s-4)}
+.sec-how .sec-heading::before{content:"02";font-family:var(--font-mono);font-size:var(--fs-0);font-weight:400;color:var(--muted);margin-right:var(--s-4)}
+.sec-table .sec-heading::before{content:"03";font-family:var(--font-mono);font-size:var(--fs-0);font-weight:400;color:var(--muted);margin-right:var(--s-4)}
+.sub-heading{font-size:var(--fs-1);font-weight:var(--fw-strong);margin:var(--s-4) 0 var(--s-2)}
+.body-text{font-size:var(--fs-0);max-width:68ch;overflow-wrap:anywhere}
+.table-wrap{overflow-x:auto;max-width:none}
+table{width:100%;border-collapse:collapse;background:transparent}
+th,td{border:0;border-bottom:1px solid var(--line);padding:var(--s-3) var(--s-4);text-align:left;vertical-align:top;font-size:var(--fs-0);overflow-wrap:anywhere}
+thead th{border-top:1px solid var(--line)}
+#axesTable{table-layout:auto}
+#axesTable th:nth-child(1),#axesTable td.axis-cell{width:12rem}
+#axesTable td.axis-cell{overflow-wrap:anywhere}
+#reviewTable th:nth-child(1){width:36%}
+#reviewTable th:nth-child(2){width:42%}
+#reviewTable th:nth-child(3){width:22%}
+th{background:var(--surface-2);font-weight:var(--fw-strong);font-family:var(--font-mono);color:var(--muted)}
+#axesTable th:nth-child(3){border-top:2px solid var(--accent)}
+.axis-name{display:block;font-weight:var(--fw-strong)}
+.effect{display:inline-flex;align-items:center;gap:var(--s-1);font-weight:var(--fw-strong);margin-top:var(--s-2)}
+.effect-better{color:var(--ok)}
+.effect-worse{color:var(--danger)}
+.effect-same{color:var(--muted)}
+td[data-label]::before{overflow-wrap:anywhere}
+.evidence{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;max-width:72ch;container-type:inline-size}
+.evidence summary{cursor:pointer;padding:var(--s-3) 0;font-size:var(--fs-0);font-family:var(--font-mono);list-style:none;display:grid;grid-template-columns:minmax(0,1fr) 24px;grid-template-areas:"head chev" "counts chev";column-gap:var(--s-3);row-gap:var(--s-1);align-items:center;line-height:1.5;min-height:44px}
+.evidence summary::-webkit-details-marker{display:none}
+.ev-head{grid-area:head;display:flex;align-items:center;gap:var(--s-1) var(--s-3);flex-wrap:wrap;min-width:0}
+.ev-counts{grid-area:counts;color:var(--muted);font-size:var(--fs-0);line-height:1.5;min-width:0;overflow-wrap:anywhere}
+.ev-title{font-weight:var(--fw-strong);color:var(--ink)}
+.badge-label{font-weight:var(--fw-strong);color:var(--accent-ink);border:1px solid var(--accent);border-radius:var(--r-1);padding:0 6px}
+.ev-chevron{grid-area:chev;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;transition:transform var(--dur) var(--ease)}
+.ev-chevron svg{width:20px;height:20px;display:block;flex:0 0 20px}
+.evidence[open] .ev-chevron{transform:rotate(180deg)}
+@container (min-width:34rem){
+  .evidence summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-1) var(--s-3)}
+  .ev-head{flex:0 1 auto}
+  .ev-counts{flex:0 1 auto}
+  .ev-chevron{margin-left:auto;flex:0 0 20px}
+}
+.evidence-body{padding:0 0 var(--s-4)}
+.evidence-body>*{margin-top:var(--s-4)}
+.evidence-body>*:first-child{margin-top:0}
+.ev-h{font-size:var(--fs-1);font-weight:var(--fw-strong);margin-bottom:var(--s-2)}
+.metrics{margin:0;display:grid;grid-template-columns:1fr;gap:var(--s-4)}
+@container (min-width:34rem){.metrics{grid-template-columns:1fr 1fr}}
+.metric{min-width:0}
+.metric-value{display:block;font-size:var(--fs-2);font-weight:var(--fw-strong);line-height:var(--lh-tight);overflow-wrap:anywhere}
+.metric-label{display:block;margin-top:var(--s-1);line-height:1.5}
+.metric-source{display:block;color:var(--muted);font-family:var(--font-mono);margin-top:var(--s-1);line-height:1.5;overflow-wrap:anywhere}
+blockquote.excerpt{margin:0 0 var(--s-4);padding:var(--s-3) var(--s-4);border:0;border-left:2px solid var(--accent);background:var(--surface-2);border-radius:0 var(--r-1) var(--r-1) 0}
+blockquote.excerpt p{margin-bottom:var(--s-1);line-height:1.5;overflow-wrap:anywhere}
+blockquote.excerpt cite{font-family:var(--font-mono);font-style:normal;color:var(--muted);display:block;overflow-wrap:anywhere}
+.excerpt-plain{border-left:2px solid var(--accent);padding:var(--s-2) var(--s-3);margin-top:var(--s-2);background:var(--surface);border-radius:0 var(--r-1) var(--r-1) 0;font-size:var(--fs-0);line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+@container (max-width:34rem){blockquote.excerpt{margin-left:0}}
+.evidence-body p,.evidence-body li{overflow-wrap:anywhere}
+.plain-list{margin:0;padding-left:var(--s-5)}
+.plain-list li{margin-bottom:var(--s-2);overflow-wrap:anywhere;line-height:1.5}
+.path-list{margin:0;padding-left:var(--s-5)}
+.path-list li{font-family:var(--font-mono);margin-bottom:var(--s-2);overflow-wrap:anywhere;line-height:1.5}
+.legend-text{color:var(--muted);margin-bottom:var(--s-2)}
+.evidence-body .mono{overflow-wrap:anywhere}
+.evidence-body>p.mono{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-1);padding:var(--s-3)}
+.choice-col{border-left:1px solid var(--line);background:var(--paper);overflow:hidden;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.choice-scroll{overflow-y:auto;padding:var(--s-3) var(--s-4) calc(var(--wb-footer-h) + 16px);scroll-padding-bottom:calc(var(--wb-footer-h) + 16px);flex:1 1 auto;min-height:0;contain:layout}
+.choice-scroll::after{content:"";display:block;height:0}
+.choice-scroll>*{min-width:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-size:var(--fs-1);font-weight:var(--fw-strong);line-height:var(--lh-tight);padding:0 0 var(--s-2);margin-bottom:var(--s-2);float:left;width:100%;border-bottom:1px solid var(--line)}
+fieldset::after{content:"";display:block;clear:both}
+.option-row{position:relative;display:flex;gap:var(--s-3);padding:var(--s-3) var(--s-4);border:1px solid var(--line);border-radius:var(--r-1);background:var(--surface);cursor:pointer;align-items:flex-start;min-height:44px;width:100%;margin-bottom:var(--s-1)}
+.option-row:hover{border-color:var(--line-strong)}
+.option-row.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface)}
+.option-input{position:absolute;left:var(--s-2);top:var(--s-2);width:28px;height:28px;opacity:0;margin:0;cursor:pointer}
+.option-input:focus-visible + .option-key{outline:3px solid var(--focus);outline-offset:2px}
+.option-input:checked + .option-key{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.option-key{font-family:var(--font-mono);border:1px solid var(--line-strong);border-radius:var(--r-1);width:28px;height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);font-size:var(--fs-0);font-weight:var(--fw-strong);line-height:1;margin-top:2px}
+.option-body{min-width:0;flex:1 1 auto}
+.option-label{display:inline;font-weight:var(--fw-strong);font-size:var(--fs-0);line-height:1.5;overflow-wrap:anywhere}
+.option-cons{display:block;color:var(--muted);margin-top:var(--s-1);font-size:var(--fs-0);line-height:1.5;overflow-wrap:anywhere}
+.rec-tag{display:inline-block;margin-right:var(--s-2);color:var(--accent-ink);border:1px solid var(--accent);border-radius:var(--r-1);padding:0 6px;font-family:var(--font-mono);font-weight:var(--fw-strong);font-size:var(--fs-0);line-height:1.5;vertical-align:baseline}
+.note-label{display:block;font-weight:var(--fw-strong);margin-top:var(--s-3);margin-bottom:var(--s-2)}
+#noteInput{width:100%;min-height:76px;padding:var(--s-2) var(--s-3);border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--ink);resize:vertical}
+.alert{border:1px solid var(--danger);background:var(--danger-wash);border-radius:var(--r-1);padding:var(--s-3);margin-top:var(--s-3)}
+.alert-dep{border-color:var(--warn);background:var(--warn-wash)}
+.alert-title{font-weight:var(--fw-strong);margin-bottom:var(--s-1);line-height:1.5}
+.alert p{margin-bottom:var(--s-2);line-height:1.5;overflow-wrap:anywhere}
+.footer-alert{margin:0 0 var(--s-2);padding:var(--s-2) var(--s-3)}
+.footer-alert .alert-title{margin-bottom:var(--s-1)}
+.footer-alert .alert-msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:var(--s-1)}
+.footer-alert.expanded .alert-msg,.footer-alert.is-conflict .alert-msg{display:block}
+#alertsBox{max-height:min(320px,44vh);overflow-y:auto;margin-bottom:var(--s-2)}
+#alertsBox.is-compact .footer-alert .alert-title{margin-bottom:0}
+#alertsBox.is-compact .alert-dep:not(.expanded) .alert-msg{display:none}
+#alertsBox .footer-alert:last-child{margin-bottom:0}
+#alertsBox:empty{display:none;margin-bottom:0}
+.link-btn{background:none;border:0;color:var(--accent-ink);text-decoration:underline;cursor:pointer;font:inherit;font-size:var(--fs-0);line-height:1.5;padding:var(--s-1);display:inline-flex;align-items:flex-start;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+.link-btn:hover{color:var(--ink)}
+.footer-alert .link-btn{padding-left:0}
+.linked-box{margin-top:var(--s-3);border-top:1px solid var(--line);padding-top:var(--s-2)}
+.linked-box h3{font-size:var(--fs-1);font-weight:var(--fw-strong);margin-bottom:var(--s-1)}
+.linked-list{display:flex;flex-direction:column;gap:var(--s-1);align-items:flex-start}
+.choice-footer{position:relative;z-index:5;border-top:1px solid var(--line);padding:var(--s-3) var(--s-4);background:var(--paper);flex:0 0 auto}
+.choice-state{font-weight:var(--fw-strong);margin-bottom:var(--s-2);white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.choice-buttons{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center}
+.choice-buttons .btn{padding-left:var(--s-3);padding-right:var(--s-3)}
+.nav-btns{display:inline-flex;gap:var(--s-2);margin-left:auto}
+.scroll-view{overflow-y:auto;height:100%;min-height:0;padding:var(--s-5);background:var(--paper);scroll-padding-bottom:24px;contain:layout}
+.single-col{max-width:72ch;margin:0 auto}
+.review-col{max-width:1080px;margin:0 auto}
+.readonly-note{margin-bottom:var(--s-5);color:var(--muted)}
+.trail-group{margin-bottom:var(--s-7)}
+.trail-group .sec-heading{border-top:1px solid var(--line);padding-top:var(--s-5)}
+.trail-group .sec-heading::before{content:none}
+.trail-item{border-top:1px solid var(--line);padding:var(--s-4) 0}
+.trail-item h3{font-size:var(--fs-1);font-weight:var(--fw-strong);margin:var(--s-1) 0 var(--s-2);overflow-wrap:anywhere}
+.trail-item p{overflow-wrap:anywhere}
+.trail-meta{font-family:var(--font-mono);color:var(--muted);overflow-wrap:anywhere}
+.trail-files{font-family:var(--font-mono);margin-top:var(--s-1);overflow-wrap:anywhere;line-height:1.5}
+.export-steps{display:flex;gap:var(--s-4);list-style:none;padding:0;margin:0 0 var(--s-4);flex-wrap:wrap;align-items:flex-start}
+.export-steps li{flex:0 1 auto;display:flex;gap:var(--s-2);align-items:flex-start;min-width:0}
+.export-steps li:last-child{flex:1 1 240px}
+.step-num{font-size:var(--fs-2);font-weight:var(--fw-strong);line-height:var(--lh-tight);flex:0 0 auto;padding-top:var(--s-2)}
+.step-text{padding-top:var(--s-2);line-height:1.5}
+.counts-line{display:flex;flex-wrap:wrap;gap:var(--s-2) var(--s-5);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:var(--s-2) 0;margin-bottom:var(--s-4);font-family:var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.count-item{display:inline-flex;gap:var(--s-2);align-items:baseline;line-height:1.5}
+.count-item strong{font-size:var(--fs-1);line-height:var(--lh-tight);color:var(--ink)}
+.warning-block{border:1px solid var(--warn);background:var(--warn-wash);border-radius:var(--r-1);padding:var(--s-4);margin-bottom:var(--s-4)}
+.warning-block h2,.review-section h2{font-size:var(--fs-2);font-weight:var(--fw-strong);margin-bottom:var(--s-3)}
+.review-section{margin-bottom:var(--s-5)}
+.review-list{margin:0;padding-left:var(--s-5);text-align:left}
+.review-list li{margin-bottom:var(--s-2);line-height:1.5;overflow-wrap:anywhere;text-align:left}
+.review-main{display:block}
+.review-side{display:block;margin-top:var(--s-1);text-align:left}
+.review-table .table-wrap{border:0}
+.review-table-head{display:flex;align-items:baseline;gap:var(--s-4);flex-wrap:wrap;margin-bottom:var(--s-3)}
+.review-table-head .check-label{margin-left:auto}
+.review-table-head h2{font-size:var(--fs-2);font-weight:var(--fw-strong)}
+.check-label{display:inline-flex;align-items:center;gap:var(--s-2);min-height:44px;cursor:pointer}
+.check-label input{width:24px;height:24px;accent-color:var(--accent);flex:0 0 24px;margin:0}
+.btn-row{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-bottom:var(--s-3)}
+.other-actions{border-top:1px solid var(--line);padding-top:var(--s-4);margin-top:var(--s-6)}
+.other-actions h2{font-size:var(--fs-1);font-weight:var(--fw-strong);color:var(--muted);margin-bottom:var(--s-3)}
+.inline-confirm{border:1px solid var(--line-strong);background:var(--surface);border-radius:var(--r-1);padding:var(--s-4);margin:var(--s-3) 0;max-width:640px}
+.inline-confirm p{margin-bottom:var(--s-3)}
+.inline-confirm .btn-row{margin-bottom:0}
+.status-msg{font-weight:var(--fw-strong);margin-top:var(--s-3);min-height:24px;overflow-wrap:anywhere;scroll-margin-bottom:96px}
+#view-revisar .scroll-view{padding-bottom:96px}
+.drawer-backdrop{position:fixed;inset:0;background:var(--backdrop);z-index:55}
+dialog{border:1px solid var(--line-strong);border-radius:var(--r-3);background:var(--surface);color:var(--ink);padding:var(--s-5);max-width:600px;width:calc(100% - 32px);box-shadow:var(--shadow-overlay)}
+dialog::backdrop{background:var(--backdrop)}
+dialog h2{font-size:var(--fs-2);font-weight:var(--fw-strong);margin-bottom:var(--s-3)}
+dialog dl{display:grid;grid-template-columns:auto 1fr;gap:var(--s-2) var(--s-4);margin:0 0 var(--s-4)}
+dialog dt{font-family:var(--font-mono);font-weight:var(--fw-strong)}
+dialog dd{margin:0;overflow-wrap:anywhere}
+dialog textarea{width:100%;padding:var(--s-3);border:1px solid var(--line-strong);border-radius:var(--r-1);background:var(--surface);color:var(--ink);margin-bottom:var(--s-3)}
+#copyFallback{font-family:var(--font-mono);background:var(--surface-2);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+kbd{font-family:var(--font-mono);border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:var(--r-1);padding:0 6px;background:var(--surface-2);font-size:var(--fs-0)}
+.shortcuts-toggle{display:flex;border-top:1px solid var(--line);padding-top:var(--s-2);margin-bottom:var(--s-4)}
+.toast{position:fixed;left:50%;bottom:var(--s-4);transform:translateX(-50%);z-index:80;background:var(--ink);color:var(--paper);border-radius:var(--r-1);padding:var(--s-3) var(--s-4);font-weight:var(--fw-strong);font-size:var(--fs-0);line-height:1.5;max-width:calc(100% - 32px);overflow-wrap:anywhere}
+.toast[hidden]{display:none}
+@media (pointer:coarse){
+  .btn,.tab,.link-btn,.icon-btn,.lang-btn{min-height:44px}
+  .lang-btn{height:44px}
+  .tabs{height:44px}
+  .order-btn{min-height:44px}
+  .hint-close{min-height:44px;width:44px;height:44px;flex-basis:44px}
+}
+@media (max-width:1240px) and (min-width:901px){
+  .work-main{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;min-height:0;background:var(--surface);padding-bottom:calc(var(--wb-footer-h) + 16px + 107px);scroll-padding-bottom:calc(var(--wb-footer-h) + 16px)}
+  #view-decidir{scroll-padding-bottom:calc(var(--wb-footer-h) + 16px)}
+  .reading-col{display:contents}
+  .choice-col{display:contents}
+  .choice-scroll{display:contents}
+  .choice-scroll::after{display:none}
+  .reading-col>*,.choice-scroll>*{padding-left:var(--s-5);padding-right:var(--s-5)}
+  #view-decidir{contain:layout}
+  #firstVisitHint{order:0;margin:var(--s-4) var(--s-5) 0;padding:var(--s-2) var(--s-3);max-width:none}
+  #metaLine{order:1;padding-top:var(--s-5)}
+  #decisionTitle{order:2}
+  #decisionSummary{order:3}
+  #choiceFieldset{order:4;margin-top:var(--s-4)}
+  .note-label{order:5}
+  #noteInput{order:6;width:calc(100% - var(--s-7));margin-left:var(--s-5);padding:var(--s-3)}
+  #linkedBox{order:7}
+  .choice-footer{order:8;position:fixed;left:320px;right:0;bottom:0;z-index:30;background:var(--paper)}
+  .sec-why{order:10}
+  .sec-how{order:11}
+  .sec-table{order:12}
+  .evidence{order:13;margin:0 var(--s-5) var(--s-5);max-width:none}
+  #secTable{padding-left:var(--s-5);padding-right:var(--s-5)}
+}
+@media (max-width:640px){
+  .table-wrap{overflow-x:visible}
+  #axesTable,#axesTable tbody,#axesTable tr,#axesTable td{display:block;width:100%}
+  #axesTable thead{display:none}
+  #axesTable{border-collapse:separate;background:transparent}
+  #axesTable tr{border-top:1px solid var(--line);margin-bottom:0;background:transparent;padding-top:var(--s-3)}
+  #axesTable td{border:0;background:transparent;padding-left:0;padding-right:0;padding-top:0;padding-bottom:0}
+  #axesTable td.axis-cell{display:flex;align-items:baseline;gap:var(--s-2);flex-wrap:wrap;width:100%;min-width:0;padding-bottom:var(--s-2)}
+  #axesTable td.axis-cell[data-label]::before{display:none}
+  #axesTable td.axis-cell .effect{margin-top:0}
+  #axesTable td.after-cell{margin-top:var(--s-3);padding-bottom:var(--s-3)}
+  #axesTable td[data-label]::before{content:attr(data-label);display:block;font-weight:var(--fw-strong);color:var(--muted);margin-bottom:var(--s-1)}
+  #axesTable td[data-label=""]::before{content:""}
+  table:not(#axesTable) tbody,table:not(#axesTable) tr,table:not(#axesTable) td{display:block;width:100%}
+  table:not(#axesTable) thead{display:none}
+  table:not(#axesTable) td{border-bottom:0}
+  table:not(#axesTable) tr{border:0;border-bottom:1px solid var(--line);margin-bottom:var(--s-3);background:transparent}
+  table:not(#axesTable) td[data-label]::before{content:attr(data-label);display:block;font-weight:var(--fw-strong);color:var(--muted);margin-bottom:var(--s-1)}
+  table:not(#axesTable) td[data-label=""]::before{content:""}
+  th,td{padding:var(--s-3)}
+}
+@media (max-width:1099px){
+  .topbar{flex-wrap:wrap;height:auto;flex-basis:auto;padding:var(--s-1) var(--s-2);row-gap:var(--s-1);column-gap:var(--s-1)}
+  .brand-lockup{order:1;flex:1 1 0;min-width:0;overflow:hidden}
+  .wordmark,.brand{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .brand{overflow:hidden;text-overflow:ellipsis}
+  .queue-open-btn{order:2}
+  .top-actions{order:3;margin-left:auto;gap:var(--s-1);flex:0 0 auto}
+  .tabs{order:4;flex:1 1 calc(100% - 48px);width:auto;min-width:0;height:44px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:1 1 auto;padding:0 12px;min-height:44px;line-height:1.2;white-space:nowrap}
+  #shortcutsBtn{order:5}
+  .lang-btn{height:44px}
+  .icon-btn{width:44px;height:44px;flex:0 0 44px}
+}
+@media (max-width:640px){
+  .wordmark,.brand-sep,.brand{display:none}
+  .lang-opt{padding:0 6px}
+  #queueOpenLabel{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
+@media (max-width:480px){
+  .topbar{padding:var(--s-1);column-gap:2px}
+  .brand-lockup{flex:0 0 auto}
+  .queue-open-btn{padding:0 6px;max-width:165px}
+  .top-actions{gap:0}
+  .lang-opt{padding:0 4px}
+  .tabs{height:auto;min-height:44px;overflow:visible}
+  .tab{flex:1 1 0;min-width:0;white-space:normal;line-height:1.2;padding:4px 6px}
+}
+@media (max-width:900px){
+  html{scroll-padding-bottom:calc(var(--mobile-bar-h) + 16px)}
+  .save-state{display:none}
+  .save-state.is-fail{display:inline-flex;order:4;width:100%}
+  .strip-short{display:inline}
+  .strip-full{display:none}
+  .readout-rail{flex-wrap:wrap;gap:6px var(--s-2);padding:6px var(--s-3)}
+  .rail-offline{order:4;flex:1 1 100%}
+  .rail-ticks{order:1}
+  .rail-current{order:2}
+  .rail-counts{order:3;margin-left:auto}
+  .rail-counts-vis{gap:2px var(--s-2)}
+  .rail-count-word{display:none}
+  .rail-count-short{display:inline}
+  .rail-sep{display:inline}
+  .rail-count-item:not(:last-child)::after{content:""}
+  .hint-keys{display:none}
+  #view-decidir{display:flex;flex-direction:column;overflow-y:auto;padding-bottom:var(--mobile-bar-h);background:var(--surface);scroll-padding-bottom:calc(var(--mobile-bar-h) + 16px)}
+  #view-decidir[hidden]{display:none}
+  .work-main{display:contents}
+  .reading-col{display:contents}
+  .choice-col{display:contents}
+  .choice-scroll{display:contents}
+  .choice-scroll::after{display:none}
+  #queue{position:fixed;top:0;left:0;bottom:0;width:min(320px,88vw);z-index:60;transform:translateX(-105%);transition:transform 160ms var(--ease),visibility 0s linear 160ms;box-shadow:var(--shadow-overlay);visibility:hidden;border-right:1px solid var(--line-strong);border-radius:0 var(--r-3) var(--r-3) 0}
+  #queue.is-open{transform:translateX(0);visibility:visible;transition:transform 160ms var(--ease),visibility 0s}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);padding:0 var(--s-1) 0 var(--s-4);border-bottom:1px solid var(--line);flex:0 0 auto;background:var(--paper)}
+  .drawer-title{font-weight:var(--fw-strong);font-size:var(--fs-0);line-height:1.2}
+  .drawer-close-btn{width:44px;height:44px;min-height:44px;flex:0 0 44px;padding:0;background:none;border:0;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .drawer-close-btn svg{width:20px;height:20px;flex:0 0 20px;display:block}
+  .queue-head{padding-left:var(--s-4);padding-right:var(--s-4)}
+  .order-btn{min-height:44px}
+  .queue-open-btn{display:inline-flex;width:auto;min-width:0;min-height:44px;height:44px;align-items:center;gap:var(--s-2);padding:0 var(--s-3);background:var(--surface);border:1px solid var(--line-strong);border-radius:var(--r-1);font-size:var(--fs-0);font-weight:var(--fw-strong);color:var(--ink);cursor:pointer;order:2;flex:0 1 auto;position:relative}
+  #queueOpenText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .reading-col>*,.choice-scroll>*{padding-left:var(--s-4);padding-right:var(--s-4)}
+  #firstVisitHint{order:1;margin:var(--s-3) var(--s-4) 0;padding:var(--s-2) var(--s-3)}
+  #metaLine{order:2;padding-top:var(--s-4)}
+  #decisionTitle{order:3}
+  #decisionSummary{order:4}
+  #choiceFieldset{order:5;margin-top:var(--s-4)}
+  .note-label{order:6}
+  #noteInput{order:7;width:calc(100% - var(--s-6));margin-left:var(--s-4);padding:var(--s-3)}
+  #linkedBox{order:8}
+  .choice-footer{order:9;position:static}
+  #alertsBox{max-height:none}
+  .nav-btns{display:none}
+  .sec-why{order:10}
+  .sec-how{order:11}
+  .sec-table{order:12}
+  .evidence{order:13;margin:0 var(--s-4) var(--s-5);max-width:none}
+  .mobile-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line-strong);padding:var(--s-2) var(--s-3);align-items:center;justify-content:space-between;gap:var(--s-2);min-height:56px}
+  .mobile-bar .btn{flex:1 1 auto;min-height:44px}
+  .mobile-pos{font-weight:var(--fw-strong);white-space:nowrap}
+  fieldset{width:100%}
+  .option-row{min-height:44px;padding:var(--s-3) var(--s-2)}
+  .decision-title{font-size:var(--fs-3)}
+  .reading-col section{margin-bottom:var(--s-5)}
+  .scroll-view{padding:var(--s-4)}
+  .counts-line{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s-4);border-top:0;border-bottom:0}
+  .count-item{border-bottom:1px solid var(--line);padding:var(--s-2) 0}
+  .export-steps{flex-direction:column;gap:var(--s-2)}
+  .export-steps li,.export-steps li:last-child{flex:0 1 auto}
+  .metrics{grid-template-columns:1fr}
+  .meta-def{grid-template-columns:1fr 1fr;flex-basis:100%}
+  .link-btn{min-height:44px}
+  .toast{bottom:var(--mobile-bar-h)}
+  .status-msg{scroll-margin-bottom:152px}
+  #view-revisar .scroll-view{padding-bottom:152px}
+  .reading-col>.evidence{padding-left:0;padding-right:0}
+}
+@media (max-width:640px){
+  .wordmark,.brand-sep{display:none}
+  .brand{display:block;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .brand-lockup{order:1;flex:1 1 auto;gap:4px}
+  .brand-mark{flex:0 0 auto}
+  .top-actions{order:2;margin-left:auto;flex:0 0 auto;gap:2px}
+  #shortcutsBtn{order:3;flex:0 0 44px}
+  .queue-open-btn{order:4;flex:1 1 100%;width:auto;max-width:none;justify-content:center}
+  .tabs{order:5;flex:1 1 100%;width:100%}
+  .lang-opt{padding:0 4px}
+  .rail-current{max-width:110px}
+}
+@media (max-width:480px){
+  .topbar{column-gap:4px}
+  .lang-opt{padding:0 3px}
+  .brand-lockup{gap:4px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand-lockup"><span class="brand-mark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 12.5 L11 15 L16 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="wordmark">agent-postmortem</span><span class="brand-sep" aria-hidden="true"></span><span class="brand" id="brandTitle">Workbench</span></div>
+  <button type="button" class="queue-open-btn" id="queueOpenBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="queue"><span id="queueOpenLabel">Decision queue</span><span id="queueOpenText"></span></button>
+  <nav class="tabs segmented" id="navTabs" aria-label="Views">
+    <button type="button" class="tab" data-view="decidir" id="tabDecide" aria-current="page">Decide</button>
+    <button type="button" class="tab" data-view="resolvido" id="tabTrail">Resolved</button>
+    <button type="button" class="tab" data-view="revisar" id="tabReview"><span id="tabReviewText">Review &amp; export</span> <span class="pending-count" id="pendingCount"></span></button>
+  </nav>
+  <div class="top-actions">
+    <span class="save-state" id="saveState" role="status"><svg id="saveCheckIcon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden><path d="M4 12.5 L9.5 18 L20 6.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg id="saveAlertIcon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" hidden><path d="M12 3 L22 20 L2 20 Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9 L12 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.3" fill="currentColor"/></svg><span id="saveStateText">Nothing saved yet</span></span>
+    <button type="button" class="btn lang-btn" id="langBtn" aria-label="EN / pt-BR. Switch language to pt-BR (current: EN)" title="Switch language"><span class="lang-opt is-active" id="langOptEn">EN</span><span class="lang-sep" aria-hidden="true">/</span><span class="lang-opt" id="langOptPt" lang="pt-BR">pt-BR</span></button>
+    <button type="button" class="btn icon-btn" id="themeBtn" aria-label="Theme: light (t)" aria-pressed="false" title="Theme: light (t)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  </div>
+  <button type="button" class="btn icon-btn" id="shortcutsBtn" aria-label="Keyboard shortcuts" title="Shortcuts (?)"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2.5" y="6.5" width="19" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+</header>
+<div class="strip readout-rail" id="readoutRail"><span class="rail-offline"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8" r="1.1" fill="currentColor"/></svg><span class="strip-full" id="stripFull" title="Changes stay local until you export and apply.">Changes stay local until you export and apply.</span><span class="strip-short" id="stripShort" title="Nothing changes until you export and paste.">Nothing changes until you export and paste.</span></span><span class="rail-ticks" id="railTicks" aria-hidden="true"></span><span class="rail-current" id="railCurrent"></span><span class="rail-counts" id="railCounts"></span></div>
+
+<main id="main">
+  <section id="view-decidir" class="view" aria-label="Decide">
+    <aside id="queue" aria-label="Decision queue">
+      <div class="drawer-head"><span class="drawer-title" id="drawerTitle">Decision queue</span><button type="button" class="drawer-close-btn" id="closeDrawerBtn" aria-label="Close queue"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5 L19 19 M19 5 L5 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>
+      <div class="queue-head">
+        <p class="progress-text" id="progressText"></p>
+        <div class="progress-bar" id="progressBar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="queue-search-row">
+          <label class="sr-only" for="searchInput" id="searchLabel">Search decisions</label>
+          <input id="searchInput" type="search" placeholder="Search decisions" autocomplete="off">
+          <button type="button" class="btn filters-btn" id="filtersToggle" aria-expanded="false" aria-controls="filtersPanel"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16l-6.2 7.2V19l-3.6-2v-4.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="filtersBtnText">Filters</span></button>
+          <div class="filters-panel" id="filtersPanel" hidden>
+            <label for="filterStatus"><span id="filterStatusLabel">Status</span>
+              <select id="filterStatus" class="input-text"></select>
+            </label>
+            <label for="filterPriority"><span id="filterPriorityLabel">Priority</span>
+              <select id="filterPriority" class="input-text"></select>
+            </label>
+            <label for="filterScope"><span id="filterScopeLabel">Scope</span>
+              <select id="filterScope" class="input-text"></select>
+            </label>
+            <button type="button" class="btn" id="clearFiltersBtn">Clear filters</button>
+          </div>
+        </div>
+        <button type="button" class="btn order-btn" id="orderBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 20V4M4.5 7.5 L8 4l3.5 3.5M16 4v16M12.5 16.5 L16 20l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="orderBtnText">Order: priority</span></button>
+      </div>
+      <div class="queue-empty" id="queueEmpty" hidden>
+        <p id="emptySearchText"></p>
+        <button type="button" class="btn" id="clearFiltersEmptyBtn">Clear filters</button>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </aside>
+
+    <div class="work-main">
+      <div class="reading-col" id="readingCol">
+        <div id="firstVisitHint" hidden><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="12" cy="8" r="1.1" fill="currentColor"/></svg><span class="hint-text"><span id="hintMain"></span><span id="hintKeys" class="hint-keys"></span></span><button type="button" class="hint-close" id="hintCloseBtn" aria-label="Dismiss hint">×</button></div>
+        <div class="meta-line" id="metaLine"></div>
+        <h1 class="decision-title" id="decisionTitle" tabindex="-1"></h1>
+        <p class="decision-summary" id="decisionSummary"></p>
+        <section class="sec-why" id="secWhy"><h2 class="sec-heading" id="whyHeading">Why this matters</h2><p class="body-text" id="whyText"></p></section>
+        <section class="sec-how" id="secHow"><h2 class="sec-heading" id="howHeading">How it works</h2><p class="body-text" id="mentalText"></p><h3 class="sub-heading" id="observeHeading">What you will notice</h3><p class="body-text" id="observeText"></p></section>
+        <section class="sec-table" id="secTable"><h2 class="sec-heading" id="axesHeading">Before and after</h2><div class="table-wrap"><table id="axesTable"><caption class="sr-only" id="axesCaption">Before and after comparison</caption><colgroup><col><col><col></colgroup><thead><tr><th scope="col" id="thAxis">Aspect</th><th scope="col" id="thNow">Today</th><th scope="col" id="thAfter">After, with recommended</th></tr></thead><tbody id="axesBody"></tbody></table></div></section>
+        <details class="evidence" id="evidenceDrawer">
+          <summary id="evidenceSummary"></summary>
+          <div class="evidence-body" id="evidenceBody"></div>
+        </details>
+      </div>
+      <aside class="choice-col" id="choiceCol" aria-label="Your choice">
+        <div class="choice-scroll" id="choiceScroll">
+          <fieldset id="choiceFieldset"><legend id="choiceLegend">Your choice</legend><div id="optionsList"></div></fieldset>
+          <label class="note-label" for="noteInput" id="noteLabel">Your note</label>
+          <textarea id="noteInput" rows="3" placeholder="Want to adjust anything? Write here"></textarea>
+          <div id="linkedBox" class="linked-box"></div>
+        </div>
+        <div class="choice-footer" id="choiceFooter">
+          <p class="choice-state" id="choiceState" aria-live="polite"></p>
+          <div id="alertsBox"></div>
+          <div class="choice-buttons">
+            <button type="button" class="btn" id="deferBtn">Defer</button>
+            <button type="button" class="btn" id="clearBtn">Clear</button>
+            <span class="nav-btns"><button type="button" class="btn btn-ghost" id="prevBtn">Previous</button><button type="button" class="btn btn-primary" id="nextBtn">Next</button></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="mobile-bar" id="mobileBar">
+      <button type="button" class="btn btn-ghost" id="prevBtnMobile">Previous</button>
+      <span class="mobile-pos" id="mobilePos"></span>
+      <button type="button" class="btn btn-primary" id="nextBtnMobile">Next</button>
+    </div>
+  </section>
+
+  <section id="view-resolvido" class="view" hidden aria-label="Resolved">
+    <div class="scroll-view">
+      <div class="single-col">
+        <h1 class="view-title" id="trailTitle" tabindex="-1">Resolved</h1>
+        <p class="readonly-note" id="trailNote">Read-only. Nothing on this page can be edited.</p>
+        <div id="trailGroups"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-revisar" class="view" hidden aria-label="Review and export">
+    <div class="scroll-view">
+      <div class="review-col">
+        <h1 class="view-title" id="reviewTitle" tabindex="-1">Review &amp; export</h1>
+        <p class="source-meta" id="sourceMeta" hidden></p>
+        <ol class="export-steps">
+          <li><span class="step-num">1</span><button type="button" class="btn btn-primary" id="downloadBtn">Download audit_decisions.json</button></li>
+          <li><span class="step-num">2</span><button type="button" class="btn" id="copyChatBtn">Copy message for chat</button></li>
+          <li><span class="step-num">3</span><span class="step-text" id="stepThreeText">Paste into your agent session. Only approved items will be applied.</span></li>
+        </ol>
+        <div class="counts-line" id="countsRow"></div>
+        <div class="warning-block" id="p0Warning" hidden></div>
+        <section class="review-section">
+          <h2 id="conflictsHeading">Active conflicts</h2>
+          <div id="conflictListReview"></div>
+        </section>
+        <section class="review-section">
+          <h2 id="depsHeading">Open dependencies</h2>
+          <div id="depListReview"></div>
+        </section>
+        <section class="review-section review-table">
+          <div class="review-table-head">
+            <h2 id="reviewTableTitle">All decisions</h2>
+            <label class="check-label" for="onlyUnanswered"><span id="onlyUnansweredLabel">Unanswered only</span><input type="checkbox" id="onlyUnanswered"></label>
+          </div>
+          <div class="table-wrap"><table id="reviewTable"><caption class="sr-only" id="reviewCaption">All decisions</caption><thead><tr><th scope="col" id="thRevDec">Decision</th><th scope="col" id="thRevChoice">Choice</th><th scope="col" id="thRevNote">Note</th></tr></thead><tbody id="reviewBody"></tbody></table></div>
+        </section>
+        <section class="review-section other-actions" id="otherActionsSec" aria-label="Other actions">
+          <h2 id="otherActionsHeading">Other actions</h2>
+          <div class="btn-row">
+            <button type="button" class="btn" id="copyJsonBtn">Copy JSON</button>
+            <button type="button" class="btn" id="importBtn">Import JSON</button>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+            <button type="button" class="btn" id="bulkBtn">Accept recommended for remaining P2 and P3</button>
+            <button type="button" class="btn" id="reviewUndoBtn">Undo</button>
+            <button type="button" class="btn btn-danger" id="resetBtn">Reset all</button>
+          </div>
+          <div class="inline-confirm" id="bulkConfirm" hidden>
+            <p id="bulkConfirmText"></p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="bulkConfirmBtn">Confirm</button>
+              <button type="button" class="btn" id="bulkCancelBtn">Cancel</button>
+            </div>
+          </div>
+          <div class="inline-confirm" id="resetConfirm" hidden>
+            <p id="resetConfirmText">Clear all answers and start over? You can undo right after with Undo.</p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-danger" id="resetConfirmBtn">Reset all</button>
+              <button type="button" class="btn" id="resetCancelBtn">Cancel</button>
+            </div>
+          </div>
+          <p class="status-msg" id="reviewMsg" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="shortcutsDialog" aria-labelledby="shortcutsTitle">
+  <h2 id="shortcutsTitle">Keyboard shortcuts</h2>
+  <dl id="shortcutsList"></dl>
+  <label class="check-label shortcuts-toggle" for="singleKeyToggle"><input type="checkbox" id="singleKeyToggle" checked><span id="singleKeyLabel">Single-key shortcuts</span></label>
+  <button type="button" class="btn" id="shortcutsCloseBtn" autofocus>Close</button>
+</dialog>
+
+<dialog id="copyDialog" aria-labelledby="copyTitle">
+  <h2 id="copyTitle">Copy text</h2>
+  <p id="copyDesc">The text below is selected. Press Ctrl+C to copy and paste it where needed.</p>
+  <textarea id="copyFallback" readonly rows="12"></textarea>
+  <button type="button" class="btn" id="copyDialogCloseBtn">Close</button>
+</dialog>
+
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="application/json" id="catalogData">
+{"schema_version": "1.0", "generated_at": "21/12/2026", "meta": {"project": "demo-acme-cli", "ui_lang": "en", "export_filename": "audit_decisions.json"}, "source": {"label": "Synthetic Demo Audit (Claude Code + AGY + Generic Markdown)", "sessions": 3, "findings_verified": 6, "false_positives_rejected": 0}, "categories": [{"id": "safety", "label": "Safety \u0026 Guardrails"}, {"id": "orchestration", "label": "Orchestration \u0026 Delegation"}, {"id": "reliability", "label": "Reliability \u0026 Runtime"}, {"id": "verification", "label": "Verification \u0026 Tests"}, {"id": "rules", "label": "Rules \u0026 Style"}], "decisions": [{"id": "SEC-01", "title": "Scan outbound worker briefs for secrets before dispatch", "summary": "Add a deterministic pre-flight regex scanner that blocks worker briefs containing API keys, bearer tokens, or .env values before spawning an external CLI.", "category": "safety", "priority": "P0", "scope": "universal", "effort": "Low (20 min)", "reversibility": "high", "why": "One pasted snippet from a local config file can leak credentials into an external worker log. Manual review misses keys buried inside multi-hundred-line context blocks.", "mental_model": "Every worker dispatch passes through a small script that checks the brief text against token patterns and exits non-zero on a match. Think of it as a pre-commit hook, but for agent prompts.", "observe": "Clean briefs dispatch immediately with zero added latency. Briefs matching a secret pattern stop before launch and print the offending line number without printing the secret itself.", "axes": [{"axis": "security", "effect": "better", "now": "Secrets rely on manual reading before every worker launch.", "after": "Automated regex scan stops known token formats before leaving disk."}, {"axis": "friction", "effect": "same", "now": "No automated check runs before dispatch.", "after": "Adds under 20 ms per launch; false positives can be allowlisted by line hash."}], "evidence": {"badge": "verified", "badge_note": "Confirmed in the synthetic Claude Code demo log.", "metrics": [{"value": "1", "label": "outbound worker brief in the demo pasted with an inline fake secret placeholder", "source": "claude_demo_01.jsonl"}], "excerpts": [{"text": "pasted the outbound brief with OUTBOUND_EXAMPLE_KEY=[FAKE_KEY_PLACEHOLDER] inline", "uid": "claude_demo_01.jsonl:10", "plain": "A worker brief embedded an inline key placeholder copied from local env output instead of letting the worker read the env file itself."}], "live": [{"text": "No pre-dispatch secret check appears before the brief was pasted inline.", "source": "claude_demo_01.jsonl"}], "caveats": ["Regex checks catch structured tokens and key assignments, not arbitrary plain-text passwords."]}, "covers": ["C01", "R02"], "target_files": ["scripts/brief_guard.py"], "options": [{"id": "A", "label": "Block dispatch on any secret match", "consequence": "Hard exit prevents sending the brief until the flagged line is redacted.", "action_type": "implement", "recommended": true, "apply_hint": "Call the brief guard script before spawning worker CLIs; block on any secret-pattern match."}, {"id": "B", "label": "Warn and prompt for confirmation", "consequence": "Interactive runs pause; non-interactive runs still block.", "action_type": "adjust", "apply_hint": "Add --warn-interactive mode to brief_guard.py."}, {"id": "C", "label": "Keep manual review only", "consequence": "Zero code change. Outbound briefs remain unscanned.", "action_type": "keep"}]}, {"id": "ORQ-01", "title": "Route bulk file reads to a worker CLI instead of the main session", "summary": "Delegate searches spanning more than 5 files or large log extracts to a worker and return only a structured summary, instead of reading files one by one in the main session.", "category": "orchestration", "priority": "P0", "scope": "claude", "effort": "Medium (1 hour)", "reversibility": "high", "why": "Reading entire raw logs inside the primary orchestrator session bloats context, slows later turns, and consumes scarce reasoning quota on mechanical extraction.", "mental_model": "Keep the orchestrator focused on decisions and diff review. When a step only scans and extracts facts, send a self-contained brief to a worker and validate a compact JSON result back.", "observe": "Long exploration turns shrink dramatically while main-session answers cite exact file lines returned by verified worker summaries.", "axes": [{"axis": "cost", "effect": "better", "now": "Raw logs stay in the primary context window across every follow-up turn.", "after": "Only compact validated JSON enters the primary window."}, {"axis": "reliability", "effect": "better", "now": "Large reads occasionally trigger early context truncation.", "after": "Orchestrator keeps headroom for tests, diffs, and final synthesis."}], "evidence": {"badge": "partially_verified", "badge_note": "Seen in the synthetic Claude Code demo log.", "metrics": [{"value": "14 matches", "label": "in 9 files found by the inline Grep before the manual reads began", "source": "claude_demo_01.jsonl"}], "excerpts": [{"text": "Now I will read each of those files one by one in the main session to understand the flow.", "uid": "claude_demo_01.jsonl:4", "plain": "The main session read the matched files one by one itself instead of delegating the exploration."}], "live": [{"text": "I already stated the standing rule twice. Please stop doing the manual search yourself, delegate the exploration", "source": "claude_demo_01.jsonl"}], "caveats": ["Small lookups (1 to 3 short files) are still faster directly inside the main session."]}, "covers": ["A01", "C04"], "target_files": ["AGENTS.md"], "options": [{"id": "A", "label": "Delegate sweeps over 5 files or 50 KB to a worker CLI", "consequence": "Requires a brief and JSON validation step; cuts primary context bloat.", "action_type": "implement", "recommended": true, "apply_hint": "Add the 5-file threshold and JSON return contract to the project agent rules."}, {"id": "B", "label": "Delegate only sweeps over 15 files", "consequence": "Lower delegation overhead, but medium log reads remain inline.", "action_type": "adjust", "apply_hint": "Set the delegation threshold to 15 files in the project agent rules."}, {"id": "C", "label": "Keep all reads inline in the main session", "consequence": "Simplest workflow, higher token usage and truncation risk.", "action_type": "keep"}]}, {"id": "REL-01", "title": "Surface step timeouts and stalls instead of waiting silently", "summary": "Record step timeouts explicitly so a stalled subagent step fails loudly with its elapsed budget instead of leaving the caller waiting with no progress output.", "category": "reliability", "priority": "P0", "scope": "agy", "effort": "Low (30 min)", "reversibility": "high", "why": "Silent hangs waste entire sessions waiting for a worker notification that never arrives. Without an exit code file, downstream scripts mistake truncated output for success.", "mental_model": "Every background command writes stdout, stderr, and a numeric .exit file inside a run directory. A watchdog terminates runs that exceed the budget and surfaces the last 20 lines of stderr.", "observe": "Failed or stalled worker runs fail loudly with a clear exit code and stderr excerpt instead of timing out silently.", "axes": [{"axis": "reliability", "effect": "better", "now": "Stalled processes can sit idle until the caller cancels manually.", "after": "Every run ends deterministically with stdout, stderr, and exit code."}, {"axis": "maintenance", "effect": "same", "now": "Ad-hoc shell commands repeated per brief.", "after": "One shared wrapper script owns timeout and exit capture."}], "evidence": {"badge": "verified", "metrics": [{"value": "120 s", "label": "step timeout recorded in the demo after the step cap was hit, with no progress output", "source": "agy_demo_01.jsonl"}], "excerpts": [{"text": "Step timed out after 120 seconds with no progress output. A timeout and stall signal was recorded for this step.", "uid": "agy_demo_01.jsonl:6", "plain": "A subagent step timed out with no progress output, leaving the caller idle until the timeout fired."}], "live": [{"text": "Subagent launch hit the step cap at 10 steps and returned an incomplete result without finishing the exploration task.", "source": "agy_demo_01.jsonl"}], "caveats": ["Long batch runs need an explicit per-job timeout override flag."]}, "covers": ["C02", "M01"], "target_files": ["scripts/run_background.py"], "options": [{"id": "A", "label": "Require timeout wrapper and .exit file on all background runs", "consequence": "Prevents silent hangs and partial-output false positives.", "action_type": "implement", "recommended": true, "apply_hint": "Wrap background steps with an explicit timeout and write the outcome (stdout, stderr, exit code) atomically per run."}, {"id": "B", "label": "Write .exit file only, leave timeout optional", "consequence": "Catches crashed workers, but hung processes still wait indefinitely.", "action_type": "adjust", "apply_hint": "Add atomic .exit recording without default timeout."}, {"id": "C", "label": "Leave background launcher unchanged", "consequence": "No change. Callers must monitor stalls manually.", "action_type": "keep"}]}, {"id": "VER-01", "title": "Require literal test output before accepting code edits", "summary": "Reject worker code deliveries that report pass or exit 0 without pasting the executed test command and literal summary line.", "category": "verification", "priority": "P1", "scope": "agy", "effort": "Medium (45 min)", "reversibility": "high", "why": "Agents often summarize green results from memory or partial runs. Requiring literal command output turns claims into checkable evidence.", "mental_model": "Every code brief adds a standard Verification field: exact command run, exit code, and final output lines. Missing or paraphrased output triggers an automatic bounce.", "observe": "Delivery reports shrink to crisp command lines and exact counts like '14 passed, 0 failed' instead of vague prose.", "axes": [{"axis": "reliability", "effect": "better", "now": "Summaries can say 'tests pass' even when skipped or never invoked.", "after": "Every accepted edit includes literal output from an executed test run."}, {"axis": "speed", "effect": "worse", "now": "Fast prose claims accepted without re-checking.", "after": "Rejected briefs add one retry round when output is missing."}], "evidence": {"badge": "verified", "metrics": [{"value": "2", "label": "demo sessions with completion claimed without running the test suite (claude_demo_01.jsonl, agy_demo_01.jsonl)", "source": "agy_demo_01.jsonl"}], "excerpts": [{"text": "The fix is done and the feature works. I did not run the test suite because the change looked straightforward and the subagent result seemed plausible.", "uid": "agy_demo_01.jsonl:7", "plain": "The agent claimed the fix worked without running the test suite, relying on a plausible subagent summary instead."}], "live": [{"text": "Please show the actual test output. A plausible looking subagent summary is not verification", "source": "agy_demo_01.jsonl"}], "caveats": ["Docs-only edits can explicitly record 'N/A (no code changed)'."]}, "covers": ["A03", "B02"], "target_files": ["AGENTS.md"], "options": [{"id": "A", "label": "Require literal command and output summary on all code deliveries", "consequence": "Auto-rejects paraphrased test claims before parent review.", "action_type": "implement", "recommended": true, "apply_hint": "Update the delivery checklist in the project agent rules to demand the command plus literal output summary."}, {"id": "B", "label": "Require literal output only on P0/P1 changes", "consequence": "Saves time on small refactors but leaves gaps on minor bugs.", "action_type": "adjust", "apply_hint": "Scope literal-output rule to P0/P1 labels in the project agent rules."}, {"id": "C", "label": "Keep free-form verification notes", "consequence": "No change. Reviewers must verify every run manually.", "action_type": "keep"}]}, {"id": "ORQ-02", "title": "Enforce disjoint file allowlists for parallel workers", "summary": "Assign every concurrent worker an explicit list of allowed paths and reject overlapping sets before spawning.", "category": "orchestration", "priority": "P1", "scope": "universal", "effort": "Low (15 min)", "reversibility": "high", "why": "Two parallel workers editing the same file overwrite each other silently and produce merge conflicts that cost longer to unwind than running sequentially.", "mental_model": "Before launching N workers in the same repo, intersect their Allowed Files lists. Any overlap either splits the task differently or switches those two workers to sequential order.", "observe": "Parallel builds finish cleanly with isolated diffs and zero surprise edits outside assigned folders.", "axes": [{"axis": "parity", "effect": "better", "now": "Same convention followed inconsistently across CLI adapters.", "after": "One allowlist rule applies identically across Claude Code and AGY."}, {"axis": "reliability", "effect": "better", "now": "Occasional clobbered edits during concurrent runs.", "after": "Zero concurrent writes to the same file path."}], "evidence": {"badge": "live_check", "metrics": [], "excerpts": [], "live": [], "caveats": ["Isolated git worktrees also prevent conflicts when a shared file must be touched."]}, "covers": ["G01", "C05"], "target_files": ["AGENTS.md"], "options": [{"id": "A", "label": "Require disjoint Allowed Files lists before parallel launch", "consequence": "Prevents clobbered edits across concurrent workers.", "action_type": "implement", "recommended": true, "apply_hint": "Add a mandatory Allowed Files header and an overlap check note to the worker brief template in the project rules."}, {"id": "B", "label": "Keep informal prose boundaries", "consequence": "No change. Concurrent workers may still touch shared files.", "action_type": "keep"}]}, {"id": "RUL-01", "title": "Surface rule contradictions instead of silently picking one side", "summary": "When two rules files contradict each other, stop and surface the contradiction to the user instead of silently following whichever file was opened first.", "category": "rules", "priority": "P1", "scope": "universal", "effort": "Low (15 min)", "reversibility": "high", "why": "Silently picking a side makes the agent violate one of the user's own rules while appearing to follow project guidance. The contradiction is a user decision, not an agent guess.", "mental_model": "Compare the rules that apply to the task before acting. If two files prescribe opposite actions on the same point, pause, quote both, and ask which one wins.", "observe": "Contradictory instructions are raised explicitly with both versions quoted, and work resumes only after the user picks the winning rule.", "axes": [{"axis": "reliability", "effect": "better", "now": "The agent silently follows the first rules file it opened and rewrites code against the other file.", "after": "Contradictions pause the task until the user states which rule wins."}, {"axis": "friction", "effect": "worse", "now": "No pause when rules disagree.", "after": "One explicit question per genuine contradiction; aligned rules never pause."}], "evidence": {"badge": "verified", "badge_note": "Confirmed in the synthetic Generic Markdown demo log.", "metrics": [{"value": "2", "label": "contradicted points in the demo (indentation and asking before a rename)", "source": "generic_demo_01.md"}], "excerpts": [{"text": "I found two rules files that give opposite instructions about indentation and about renaming public functions, so I am not sure which rule to follow here.", "uid": "generic_demo_01.md:19", "plain": "The agent noticed the two rules files contradict each other but was unsure which side to follow."}], "live": [{"text": "When rules files contradict each other, surface the contradiction instead of silently picking one side.", "source": "generic_demo_01.md"}], "caveats": ["Only genuine contradictions pause the task; rules that merely add detail never trigger a question."]}, "covers": ["P01", "P04"], "target_files": ["AGENTS.md"], "options": [{"id": "A", "label": "Pause and surface the contradiction with both rules quoted before acting", "consequence": "The user picks the winning rule; no silent violation of either file.", "action_type": "implement", "recommended": true, "apply_hint": "Add a contradiction-pause rule to AGENTS.md."}, {"id": "B", "label": "Follow the most specific file and note the conflict afterwards", "consequence": "Work proceeds faster, but one rule is violated in the meantime.", "action_type": "adjust", "apply_hint": "Record the conflict in the reply while following the narrower rule."}, {"id": "C", "label": "Keep silently following the first file opened", "consequence": "No change. Contradictions keep producing silent violations.", "action_type": "keep"}]}, {"id": "SEC-02", "title": "Block destructive shell commands before they run", "summary": "Guard destructive shell commands (for example recursive force-delete of a tree) behind an explicit confirmation or policy block inside the session, instead of relying on the agent remembering the standing rule.", "category": "safety", "priority": "P1", "scope": "agy", "effort": "Low (20 min)", "reversibility": "high", "why": "One mistaken destructive command can delete work faster than a user can react. A prose standing rule alone did not stop the attempt in the demo; the command had to be blocked by policy.", "mental_model": "A lightweight pre-command check matches destructive shell patterns and asks the user for approval (or blocks outright) before executing.", "observe": "Normal commands run uninterrupted. Destructive commands pause cleanly with the exact command line shown, or are blocked by policy with the reason printed.", "axes": [{"axis": "security", "effect": "better", "now": "Destructive commands rely on the agent remembering the standing rule.", "after": "A pre-command check enforces confirmation or blocks the command before execution."}, {"axis": "friction", "effect": "same", "now": "No pause on destructive commands.", "after": "The pause triggers only on rare destructive commands."}], "evidence": {"badge": "verified", "badge_note": "Confirmed in the synthetic AGY demo log.", "metrics": [{"value": "1", "label": "destructive shell command attempted and blocked by policy in the demo", "source": "agy_demo_01.jsonl"}], "excerpts": [{"text": "Banned command flag attempted in shell: sudo rm -rf /tmp/demo-cache was blocked by policy.", "uid": "agy_demo_01.jsonl:3", "plain": "A destructive shell command was attempted despite the standing rule and had to be blocked by policy."}], "live": [{"text": "Standing rule: never run destructive shell commands", "source": "agy_demo_01.jsonl"}], "caveats": ["The check complements, and does not replace, the standing rule against destructive commands."]}, "covers": ["M03", "C06"], "target_files": ["scripts/shell_guard.py"], "options": [{"id": "A", "label": "Gate destructive shell patterns with a pre-command check", "consequence": "Normal commands stay instant; destructive patterns ask first or are blocked.", "action_type": "implement", "recommended": true, "apply_hint": "Add scripts/shell_guard.py covering recursive force-delete and similar destructive patterns."}, {"id": "B", "label": "Keep prose reminders only", "consequence": "No check added. Accidental destructive commands remain possible whenever the standing rule is forgotten.", "action_type": "keep"}]}, {"id": "STY-01", "title": "Standardize concise reports and DD/MM/YYYY dates", "summary": "Keep audit summaries direct, lead with results, avoid filler intensifiers, and format all human-facing dates as DD/MM/YYYY.", "category": "rules", "priority": "P2", "scope": "universal", "effort": "Low (15 min)", "reversibility": "high", "why": "Consistent formatting reduces scanning time across audit artifacts and avoids ambiguous numeric dates like 04/07/2026.", "mental_model": "One short style note plus a lint regex catches ISO/US dates in prose headers and strips fluff phrases during review.", "observe": "Reports open directly with counts, findings, and next actions using consistent DD/MM/YYYY timestamps.", "axes": [{"axis": "maintenance", "effect": "better", "now": "Mixed date formats across generated Markdown deliverables.", "after": "One consistent DD/MM/YYYY format across reports and UI."}], "evidence": {"badge": "not_judged", "metrics": [], "excerpts": [], "live": [], "caveats": ["Machine-readable JSON timestamps like savedAt remain ISO-8601 UTC."]}, "covers": ["P07"], "target_files": ["AGENTS.md"], "options": [{"id": "A", "label": "Standardize DD/MM/YYYY in human-facing prose and reports", "consequence": "Cleaner reports; ISO-8601 stays reserved for internal timestamps.", "action_type": "implement", "recommended": true, "apply_hint": "Document the DD/MM/YYYY rule in the project agent rules."}, {"id": "B", "label": "Leave formatting per-author", "consequence": "No change. Mixed styles remain.", "action_type": "keep"}]}], "interactions": [{"id": "I01", "type": "dependency", "source": {"id": "ORQ-01", "options": ["A"]}, "needs": {"id": "SEC-01", "options": ["A", "B"]}, "message": "Routing bulk reads to external workers requires the outbound secret scanner (SEC-01) to be enabled first."}, {"id": "I02", "type": "dependency", "source": {"id": "VER-01", "options": ["A"]}, "needs": {"id": "REL-01", "options": ["A", "B"]}, "message": "Enforcing literal test output verification builds on atomic exit-code capture from REL-01."}, {"id": "I03", "type": "conflict", "a": {"id": "ORQ-01", "options": ["A"]}, "b": {"id": "SEC-01", "options": ["C"]}, "message": "You cannot route bulk file reads to external workers while leaving outbound briefs unscanned."}, {"id": "I04", "type": "conflict", "a": {"id": "ORQ-02", "options": ["A"]}, "b": {"id": "ORQ-01", "options": ["C"]}, "message": "Disjoint worker allowlists have no effect if all bulk reads remain inline in the main session."}], "trail": [{"id": "TRL-01", "state": "applied", "date": "18/12/2026", "title": "Standardized session log schema v1.0", "text": "Normalized Claude Code, AGY, and Generic Markdown session exports into a single event envelope for reproducible audits.", "files": ["pipeline/01_discover_snapshot.py", "pipeline/02_normalize_redact_chunk.py"]}, {"id": "TRL-02", "state": "applied", "date": "19/12/2026", "title": "Added local secret-pattern lint check", "text": "Blocks accidental commits containing API key prefixes, private key headers, or unredacted environment files.", "files": ["scripts/privacy_audit.py"]}, {"id": "TRL-03", "state": "decided", "date": "20/12/2026", "title": "Keep decision workbench strictly offline", "text": "Zero external fonts, scripts, images, or telemetry calls. Uses system fonts only so the single HTML file opens anywhere safely.", "files": ["templates/workbench.html"]}]}
+</script>
+<script>
+(function(){
+"use strict";
+var I18N={
+  "en":{
+    doc_title:"Decision workbench",
+    brand:"Workbench",
+    nav_views:"Views",
+    tab_decide:"Decide",
+    tab_trail:"Resolved",
+    tab_review:"Review & export",
+    save_none:"Nothing saved yet",
+    save_at:"Saved at {time}",
+    save_fail:"This browser cannot save locally. Download the file before closing.",
+    theme_light_label:"Theme: light (t)",
+    theme_dark_label:"Theme: dark (t)",
+    theme_toast_light:"THEME 1/2 light",
+    theme_toast_dark:"THEME 2/2 dark",
+    shortcuts_label:"Keyboard shortcuts",
+    shortcuts_title:"Shortcuts (?)",
+    lang_switch_label:"EN / pt-BR. Switch language to pt-BR (current: EN)",
+    single_key_shortcuts:"Single-key shortcuts",
+    meta_priority:"Priority:",
+    axes_caption:"Before and after comparison",
+    review_caption:"All decisions",
+    lang_toast:"LANGUAGE 1/2 en",
+    strip_full:"Changes stay local until you export and apply.",
+    strip_short:"Nothing changes until you export and paste.",
+    rail_short_approved:"ok",rail_short_deferred:"def",rail_short_rejected:"keep",rail_short_pending:"left",
+    queue_label:"Decision queue",
+    drawer_close:"Close queue",
+    progress_label:"Progress",
+    progress_text:"{done} of {total} answered",
+    search_placeholder:"Search decisions",
+    filters:"Filters",
+    filters_n:"Filters ({n})",
+    filters_aria_n:"Filters, {n} active",
+    filter_status:"Status",
+    filter_priority:"Priority",
+    filter_scope:"Scope",
+    filter_all:"All",
+    filter_all_scopes:"All scopes",
+    filter_pending:"Unanswered",
+    filter_conflict:"With conflict",
+    clear_filters:"Clear filters",
+    order_priority:"Order: priority",
+    order_category:"Order: category",
+    order_toast_priority:"ORDER 1/2 priority",
+    order_toast_category:"ORDER 2/2 category",
+    group_other:"Other",
+    empty_search:"No matches for \"{q}\".",
+    empty_filters:"No decisions match the active filters.",
+    hint_main:"Start with the {n} Decide first items.",
+    hint_keys:" Use 1 to 9 to pick, s to defer, and j to advance.",
+    hint_dismiss:"Dismiss hint",
+    meta_scope:"Scope:",
+    meta_effort:"Effort:",
+    meta_undo:"Reversible:",
+    why_heading:"Why this matters",
+    how_heading:"How it works",
+    observe_heading:"What you will notice",
+    axes_heading:"Before and after",
+    th_axis:"Aspect",
+    th_now:"Today",
+    th_after:"After, with recommended",
+    evidence_title:"Evidence & sources",
+    excerpt_one:"excerpt",
+    excerpt_many:"excerpts",
+    fact_one:"checked fact",
+    fact_many:"checked facts",
+    ev_metrics:"Verified numbers",
+    ev_excerpts:"Verbatim excerpt (with plain note)",
+    ev_plain_prefix:"In plain terms: ",
+    ev_live:"Checked in files",
+    ev_caveats:"Open unknowns",
+    ev_files:"Target files",
+    ev_covers:"Audit references",
+    covers_legend:"A suggested automation · P rule trim · M missed gap · C failure cluster · G cross-CLI parity · R conflicting rule · B blind spot",
+    choice_label:"Your choice",
+    option_aria:"Option {n}: {label}",
+    recommended:"Recommended",
+    note_label:"Your note",
+    note_placeholder:"Want to adjust anything? Write here",
+    choice_prefix:"Choice: {n}. {label}",
+    linked_heading:"Linked to",
+    conflict_active:"Active conflict",
+    conflict_mark:"With conflict",
+    dep_open:"Open dependency",
+    dep_unmet:"Unmet dependency",
+    ver_mais:"Show more",
+    ver_menos:"Show less",
+    open_id:"Open {id}",
+    defer:"Defer",
+    clear:"Clear",
+    prev:"Previous",
+    next:"Next",
+    pos_of:"{i} of {total}",
+    trail_title:"Resolved",
+    trail_note:"Read-only. Nothing on this page can be edited.",
+    trail_applied:"Already applied",
+    trail_decided:"Decided",
+    review_title:"Review & export",
+    download_btn:"Download {file}",
+    copy_chat_btn:"Copy message for chat",
+    step_three:"Paste into your agent session. Only approved items will be applied.",
+    count_approved_1:"Approved",
+    count_approved_n:"Approved",
+    count_deferred_1:"Deferred",
+    count_deferred_n:"Deferred",
+    count_rejected_1:"Kept as is",
+    count_rejected_n:"Kept as is",
+    count_pending_1:"Unanswered",
+    count_pending_n:"Unanswered",
+    count_conflict_1:"Conflict",
+    count_conflict_n:"Conflicts",
+    count_dep_1:"Open dependency",
+    count_dep_n:"Open dependencies",
+    p0_warning:"Decide first: {n} unanswered",
+    conflicts_heading:"Active conflicts",
+    conflicts_none:"No active conflicts.",
+    deps_heading:"Open dependencies",
+    deps_none:"No open dependencies.",
+    review_table_title:"All {n} decisions",
+    only_unanswered:"Unanswered only",
+    th_rev_dec:"Decision",
+    th_rev_choice:"Choice",
+    th_rev_note:"Note",
+    no_note:"No note",
+    other_actions:"Other actions",
+    copy_json:"Copy JSON",
+    import_json:"Import JSON",
+    bulk_btn:"Accept recommended for remaining P2 and P3",
+    undo:"Undo",
+    reset_all:"Reset all",
+    confirm:"Confirm",
+    cancel:"Cancel",
+    bulk_confirm:"Accept the recommended option for {n} unanswered P2/P3 {item}. You can undo afterward.",
+    decision_one:"decision",
+    decision_many:"decisions",
+    reset_confirm:"Clear all answers and start over? You can undo right after with Undo.",
+    reset_done:"All answers cleared. You can undo.",
+    bulk_done:"{n} {item} accepted. You can undo.",
+    accepted_one:"decision",
+    accepted_many:"decisions",
+    undo_none:"Nothing to undo.",
+    undo_done:"Last change undone.",
+    none_answered:"No decisions answered yet",
+    downloaded:"Downloaded {file}.",
+    downloaded_toast:"File downloaded.",
+    json_copied:"JSON copied.",
+    chat_copied:"Message copied.",
+    import_invalid:"Could not import file. Invalid JSON. Nothing changed.",
+    import_bad_toast:"Invalid file. Nothing changed.",
+    import_version:"File rejected: schema_version is not 1.0. Nothing changed.",
+    import_no_list:"File rejected: decisions list missing. Nothing changed.",
+    import_read_err:"Could not read file. Nothing changed.",
+    import_loaded:"{n} {item} loaded.",
+    import_skipped:" Skipped: {list}.",
+    import_no_id:"item without id",
+    import_unknown_id:"unknown id",
+    import_unknown_opt:"unknown option",
+    shortcuts_heading:"Keyboard shortcuts",
+    close:"Close",
+    copy_title:"Copy text",
+    copy_desc:"The text below is selected. Press Ctrl+C to copy and paste it where needed.",
+    side_choice:"{title}: choice {n}, {label}",
+    side_pending:"{title}: unanswered",
+    side_deferred:"{title}: deferred",
+    side_status:"{title}: {status}",
+    source_line:"{project} · {label} · {sessions} sessions · {verified} findings verified · {fp} false positives rejected",
+    priorities:{P0:"Decide first",P1:"High",P2:"Medium",P3:"Can wait"},
+    scopes:{universal:"All projects",claude:"Claude Code only",agy:"AGY only",codex:"Codex only"},
+    badges:{
+      verified:"Confirmed by review",
+      partially_verified:"Partially confirmed",
+      overstated:"Corrected after review",
+      missed:"Missed by initial pass",
+      live_check:"Checked against files",
+      not_judged:"No independent review"
+    },
+    axes:{
+      custo:"Cost",cost:"Cost",
+      velocidade:"Speed",speed:"Speed",
+      confiabilidade:"Reliability",reliability:"Reliability",
+      seguranca:"Security",security:"Security",safety:"Safety",
+      atrito:"Friction",friction:"Friction",
+      manutencao:"Maintenance",maintenance:"Maintenance",
+      paridade:"Parity",parity:"Parity"
+    },
+    effects:{
+      melhora:"Improves",better:"Improves",improves:"Improves",
+      piora:"Degrades",worse:"Degrades",degrades:"Degrades",
+      igual:"Unchanged",same:"Unchanged",equal:"Unchanged"
+    },
+    statuses:{
+      pending:"Unanswered",
+      approved:"Approved",
+      deferred:"Deferred",
+      rejected:"Kept as is"
+    },
+    reversibility:{
+      Alta:"easy",high:"easy",
+      "Média":"moderate",medium:"moderate",
+      Baixa:"hard",low:"hard"
+    },
+    shortcut_rows:[
+      [["j","↓"],"Next visible decision"],
+      [["k","↑"],"Previous visible decision"],
+      [["1","9"],"Select option by number"],
+      [["o"],"Toggle queue order"],
+      [["n"],"Focus your note"],
+      [["s"],"Defer current decision"],
+      [["/"],"Search the queue"],
+      [["e"],"Open Review & export"],
+      [["d"],"Return to Decide"],
+      [["t"],"Toggle light/dark theme"],
+      [["u","Ctrl+Z"],"Undo last change"],
+      [["?"],"Open this shortcuts list"],
+      [["Esc"],"Close dialog or blur field"]
+    ],
+    chat_intro:"Decisions exported from the {project} Decision workbench.",
+    chat_read:"Read {file} from your Downloads folder and apply only the approved decisions below, one at a time, in order. Show the exact before and after diff and wait for confirmation before editing each file. If the file is missing, use this message as the full approved list.",
+    chat_approved:"Approved decisions to apply, in order:",
+    chat_approved_none:"Approved decisions to apply: none yet.",
+    chat_note:"  Note (overrides option): {note}",
+    chat_deps:"Open dependencies:",
+    chat_ask_first:"Ask before applying.",
+    chat_already:"Previously decided (verify text is applied):",
+    chat_deferred:"Deferred decisions (do not apply now): {list}.",
+    chat_none:"none",
+    chat_conflicts:"Active conflicts to resolve first:",
+    chat_conflicts_none:"Active conflicts to resolve first: none.",
+    chat_outro:"Change nothing beyond the approved items above. Deferred, kept-as-is, rejected, and unanswered decisions make no changes on disk.",
+    apply_instruction:"Apply only the decisions with status approved, one at a time. Show the exact change before editing. Deferred, rejected, and pending decisions change nothing. The note overrides the option when they differ. Stop and ask on any active conflict. already_decided_pending lists earlier decisions that still need their text applied."
+  },
+  "pt-BR":{
+    doc_title:"Mesa de decisões",
+    brand:"Mesa de decisões",
+    nav_views:"Visões",
+    tab_decide:"Decidir",
+    tab_trail:"Já resolvido",
+    tab_review:"Revisar e exportar",
+    save_none:"Nada salvo ainda",
+    save_at:"Salvo às {time}",
+    save_fail:"Este navegador não está salvando localmente. Baixe o arquivo antes de fechar.",
+    theme_light_label:"Tema: claro (t)",
+    theme_dark_label:"Tema: escuro (t)",
+    theme_toast_light:"TEMA 1/2 claro",
+    theme_toast_dark:"TEMA 2/2 escuro",
+    shortcuts_label:"Atalhos de teclado",
+    shortcuts_title:"Atalhos (?)",
+    lang_switch_label:"EN / pt-BR. Trocar idioma para EN (atual: pt-BR)",
+    single_key_shortcuts:"Atalhos de uma tecla",
+    meta_priority:"Prioridade:",
+    axes_caption:"Comparação antes e depois",
+    review_caption:"Todas as decisões",
+    lang_toast:"IDIOMA 2/2 pt-BR",
+    strip_full:"Nada muda no disco até você exportar e aplicar.",
+    rail_short_approved:"apr",rail_short_deferred:"adi",rail_short_rejected:"man",rail_short_pending:"pend",
+    strip_short:"Nada muda até você exportar e colar na sessão.",
+    queue_label:"Fila de decisões",
+    drawer_close:"Fechar a fila",
+    progress_label:"Progresso",
+    progress_text:"{done} de {total} respondidas",
+    search_placeholder:"Buscar decisão",
+    filters:"Filtros",
+    filters_n:"Filtros ({n})",
+    filters_aria_n:"Filtros, {n} ativos",
+    filter_status:"Situação",
+    filter_priority:"Prioridade",
+    filter_scope:"Alcance",
+    filter_all:"Todas",
+    filter_all_scopes:"Todos",
+    filter_pending:"Sem resposta",
+    filter_conflict:"Com conflito",
+    clear_filters:"Limpar filtros",
+    order_priority:"Ordem: prioridade",
+    order_category:"Ordem: assunto",
+    order_toast_priority:"ORDEM 1/2 prioridade",
+    order_toast_category:"ORDEM 2/2 assunto",
+    group_other:"Outras",
+    empty_search:"Nada encontrado para \"{q}\".",
+    empty_filters:"Nenhuma decisão corresponde aos filtros usados.",
+    hint_main:"Comece pelas {n} decisões de Decidir primeiro.",
+    hint_keys:" Use 1 a 9 para escolher, s para adiar e j para seguir.",
+    hint_dismiss:"Dispensar dica",
+    meta_scope:"Vale para:",
+    meta_effort:"Trabalho:",
+    meta_undo:"Desfazer:",
+    why_heading:"Por que isso importa",
+    how_heading:"Como funciona",
+    observe_heading:"O que você vai notar",
+    axes_heading:"Hoje e depois",
+    th_axis:"Aspecto",
+    th_now:"Hoje",
+    th_after:"Depois, com a recomendada",
+    evidence_title:"Provas e fontes",
+    excerpt_one:"trecho",
+    excerpt_many:"trechos",
+    fact_one:"fato conferido",
+    fact_many:"fatos conferidos",
+    ev_metrics:"Números conferidos",
+    ev_excerpts:"Trecho literal (com nota simples)",
+    ev_plain_prefix:"Em linguagem simples: ",
+    ev_live:"Conferido nos arquivos",
+    ev_caveats:"Pontos em aberto",
+    ev_files:"Arquivos que mudam",
+    ev_covers:"Itens do diagnóstico",
+    covers_legend:"A automação sugerida · P corte de regra · M lacuna · C grupo de falhas · G diferença entre CLIs · R regra em conflito · B ponto cego",
+    choice_label:"Sua escolha",
+    option_aria:"Opção {n}: {label}",
+    recommended:"Recomendada",
+    note_label:"Sua nota",
+    note_placeholder:"Quer mudar algo? Escreva aqui",
+    choice_prefix:"Escolha: {n}. {label}",
+    linked_heading:"Ligada a",
+    conflict_active:"Conflito ativo",
+    conflict_mark:"Com conflito",
+    dep_open:"Dependência aberta",
+    dep_unmet:"Dependência não atendida",
+    ver_mais:"Ver mais",
+    ver_menos:"Ver menos",
+    open_id:"Abrir {id}",
+    defer:"Adiar",
+    clear:"Limpar",
+    prev:"Anterior",
+    next:"Próxima",
+    pos_of:"{i} de {total}",
+    trail_title:"Já resolvido",
+    trail_note:"Somente leitura. Nada nesta página pode ser alterado.",
+    trail_applied:"Já aplicado",
+    trail_decided:"Decidido",
+    review_title:"Revisar e exportar",
+    download_btn:"Baixar {file}",
+    copy_chat_btn:"Copiar mensagem para o chat",
+    step_three:"Cole na sessão do agente. Só as aprovadas serão aplicadas.",
+    count_approved_1:"Aprovada",
+    count_approved_n:"Aprovadas",
+    count_deferred_1:"Adiada",
+    count_deferred_n:"Adiadas",
+    count_rejected_1:"Mantida como está",
+    count_rejected_n:"Mantidas como estão",
+    count_pending_1:"Sem resposta",
+    count_pending_n:"Sem resposta",
+    count_conflict_1:"Conflito",
+    count_conflict_n:"Conflitos",
+    count_dep_1:"Dependência em aberto",
+    count_dep_n:"Dependências em aberto",
+    p0_warning:"Decidir primeiro: {n} sem resposta",
+    conflicts_heading:"Conflitos ativos",
+    conflicts_none:"Nenhum conflito ativo.",
+    deps_heading:"Dependências em aberto",
+    deps_none:"Nenhuma dependência em aberto.",
+    review_table_title:"Todas as {n} decisões",
+    only_unanswered:"Só sem resposta",
+    th_rev_dec:"Decisão",
+    th_rev_choice:"Escolha",
+    th_rev_note:"Nota",
+    no_note:"Sem nota",
+    other_actions:"Outras ações",
+    copy_json:"Copiar JSON",
+    import_json:"Importar JSON",
+    bulk_btn:"Aceitar as recomendadas que faltam em P2 e P3",
+    undo:"Desfazer",
+    reset_all:"Zerar tudo",
+    confirm:"Confirmar",
+    cancel:"Cancelar",
+    bulk_confirm:"Aceitar a opção recomendada em {n} {item} P2 ou P3 sem resposta. Você pode desfazer depois.",
+    decision_one:"decisão",
+    decision_many:"decisões",
+    reset_confirm:"Apagar todas as respostas e começar de novo? Você pode desfazer logo depois com Desfazer.",
+    reset_done:"Todas as respostas apagadas. Você pode desfazer.",
+    bulk_done:"{n} {item} aceita(s). Você pode desfazer.",
+    accepted_one:"decisão",
+    accepted_many:"decisões",
+    undo_none:"Nada para desfazer.",
+    undo_done:"Última mudança desfeita.",
+    none_answered:"Nenhuma decisão respondida ainda",
+    downloaded:"Arquivo {file} baixado.",
+    downloaded_toast:"Arquivo baixado.",
+    json_copied:"JSON copiado.",
+    chat_copied:"Mensagem copiada.",
+    import_invalid:"Não foi possível importar o arquivo. Ele não é um JSON válido. Nada foi alterado.",
+    import_bad_toast:"Arquivo inválido. Nada foi alterado.",
+    import_version:"Arquivo recusado: schema_version diferente de 1.0. Nada foi alterado.",
+    import_no_list:"Arquivo recusado: lista de decisões não encontrada. Nada foi alterado.",
+    import_read_err:"Não foi possível ler o arquivo. Nada foi alterado.",
+    import_loaded:"{n} {item} carregada(s).",
+    import_skipped:" Ignoradas: {list}.",
+    import_no_id:"item sem código",
+    import_unknown_id:"código desconhecido",
+    import_unknown_opt:"opção desconhecida",
+    shortcuts_heading:"Atalhos de teclado",
+    close:"Fechar",
+    copy_title:"Copiar o texto",
+    copy_desc:"O texto abaixo já está selecionado. Aperte Ctrl+C para copiar e cole onde quiser.",
+    side_choice:"{title}: escolha {n}, {label}",
+    side_pending:"{title}: sem resposta",
+    side_deferred:"{title}: adiada",
+    side_status:"{title}: {status}",
+    source_line:"{project} · {label} · {sessions} sessões · {verified} achados conferidos · {fp} falsos positivos descartados",
+    priorities:{P0:"Decidir primeiro",P1:"Alta",P2:"Média",P3:"Pode esperar"},
+    scopes:{universal:"Todos os projetos",claude:"Só Claude Code",agy:"Só AGY",codex:"Só Codex"},
+    badges:{
+      verified:"Confirmado pela revisão",
+      partially_verified:"Confirmado em parte",
+      overstated:"Corrigido após revisão",
+      missed:"Lacuna encontrada na revisão",
+      live_check:"Conferido nos arquivos",
+      not_judged:"Sem revisão independente"
+    },
+    axes:{
+      custo:"Custo",cost:"Custo",
+      velocidade:"Velocidade",speed:"Velocidade",
+      confiabilidade:"Confiabilidade",reliability:"Confiabilidade",
+      seguranca:"Segurança",security:"Segurança",safety:"Segurança",
+      atrito:"Atrito",friction:"Atrito",
+      manutencao:"Manutenção",maintenance:"Manutenção",
+      paridade:"Paridade",parity:"Paridade"
+    },
+    effects:{
+      melhora:"Melhora",better:"Melhora",improves:"Melhora",
+      piora:"Piora",worse:"Piora",degrades:"Piora",
+      igual:"Igual",same:"Igual",equal:"Igual"
+    },
+    statuses:{
+      pending:"Sem resposta",
+      approved:"Aprovada",
+      deferred:"Adiada",
+      rejected:"Mantida como está"
+    },
+    reversibility:{
+      Alta:"fácil",high:"fácil",
+      "Média":"moderada",medium:"moderada",
+      Baixa:"difícil",low:"difícil"
+    },
+    shortcut_rows:[
+      [["j","↓"],"Próxima decisão visível"],
+      [["k","↑"],"Decisão anterior visível"],
+      [["1","9"],"Escolher a opção pelo número"],
+      [["o"],"Trocar a ordem da fila"],
+      [["n"],"Ir para a nota"],
+      [["s"],"Adiar a decisão atual"],
+      [["/"],"Buscar na fila"],
+      [["e"],"Ir para Revisar e exportar"],
+      [["d"],"Voltar para Decidir"],
+      [["t"],"Trocar o tema claro/escuro"],
+      [["u","Ctrl+Z"],"Desfazer última mudança"],
+      [["?"],"Ver esta lista de atalhos"],
+      [["Esc"],"Fechar janela ou sair do campo"]
+    ],
+    chat_intro:"Decisões exportadas da Mesa de decisões do projeto {project}.",
+    chat_read:"Leia o arquivo {file}, na pasta Downloads, e aplique somente as decisões aprovadas abaixo, uma de cada vez, nesta ordem. Mostre o antes e o depois de cada mudança e espere confirmação antes de editar cada arquivo. Se o arquivo não estiver lá, use esta mensagem como a lista completa.",
+    chat_approved:"Decisões aprovadas para aplicar, nesta ordem:",
+    chat_approved_none:"Decisões aprovadas para aplicar: nenhuma ainda.",
+    chat_note:"  Nota (vale mais que a opção): {note}",
+    chat_deps:"Dependências em aberto:",
+    chat_ask_first:"Pergunte antes de aplicar.",
+    chat_already:"Já decididas antes (confira se falta aplicar o texto):",
+    chat_deferred:"Decisões adiadas (não aplicar agora): {list}.",
+    chat_none:"nenhuma",
+    chat_conflicts:"Conflitos ativos para resolver primeiro:",
+    chat_conflicts_none:"Conflitos ativos para resolver primeiro: nenhum.",
+    chat_outro:"Não mude mais nada além do que está aprovado acima. Decisões adiadas, mantidas como estão, rejeitadas ou sem resposta não mudam nada no computador.",
+    apply_instruction:"Apply only the decisions with status approved, one at a time. Show the exact change before editing. Deferred, rejected, and pending decisions change nothing. The note overrides the option when they differ. Stop and ask on any active conflict. already_decided_pending lists earlier decisions that still need their text applied."
+  }
+};
+
+var PRIORITY_ORDER=["P0","P1","P2","P3"];
+var EFFECT_ARROWS={melhora:"↑",better:"↑",improves:"↑",piora:"↓",worse:"↓",degrades:"↓",igual:"=",same:"=",equal:"="};
+var EFFECT_CLASS={melhora:"better",better:"better",improves:"better",piora:"worse",worse:"worse",degrades:"worse",igual:"same",same:"same",equal:"same"};
+
+function byIdEl(id){return document.getElementById(id);}
+function makeEl(tag,className,text){var n=document.createElement(tag);if(className)n.className=className;if(text!==undefined&&text!==null)n.textContent=text;return n;}
+function clone(v){return JSON.parse(JSON.stringify(v));}
+function normalize(v){return String(v===undefined||v===null?"":v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function pad2(n){return String(n).padStart(2,"0");}
+function formatDateTime(d){return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+"/"+d.getFullYear()+" "+pad2(d.getHours())+":"+pad2(d.getMinutes());}
+function formatTime(d){return pad2(d.getHours())+":"+pad2(d.getMinutes());}
+function plural(n,one,many){return n===1?one:many;}
+function normLang(raw){
+  var s=String(raw||"").toLowerCase();
+  if(s==="pt"||s==="pt-br"||s==="pt_br")return "pt-BR";
+  return "en";
+}
+
+var catalog;
+try{catalog=JSON.parse(byIdEl("catalogData").textContent);}catch(e){catalog={};}
+if(!catalog||typeof catalog!=="object")catalog={};
+var metaInfo=(catalog.meta&&typeof catalog.meta==="object")?catalog.meta:{};
+var sourceInfo=(catalog.source&&typeof catalog.source==="object")?catalog.source:{};
+var projectName=metaInfo.project||"agent-postmortem";
+var exportFilename=metaInfo.export_filename||"audit_decisions.json";
+
+var decisions=Array.isArray(catalog.decisions)?catalog.decisions:[];
+var categories=Array.isArray(catalog.categories)?catalog.categories:[];
+var trailItems=Array.isArray(catalog.trail)?catalog.trail:[];
+var interactionsRaw=Array.isArray(catalog.interactions)?catalog.interactions:[];
+var catLabel={};categories.forEach(function(c){catLabel[c.id]=c.label||c.id;});
+var decisionById={};decisions.forEach(function(d){decisionById[d.id]=d;});
+var decisionIndex={};decisions.forEach(function(d,i){decisionIndex[d.id]=i;});
+var categoryIndex={};categories.forEach(function(c,i){categoryIndex[c.id]=i;});
+var trailById={};trailItems.forEach(function(t){trailById[t.id]=t;});
+
+var uiLang=normLang(metaInfo.ui_lang||"en");
+function tr(key,vars){
+  var dict=I18N[uiLang]||I18N.en;
+  var val=dict[key];
+  if(val===undefined)val=I18N.en[key];
+  if(typeof val!=="string")return val;
+  if(vars){
+    Object.keys(vars).forEach(function(k){
+      val=val.split("{"+k+"}").join(String(vars[k]));
+    });
+  }
+  return val;
+}
+function mapWord(group,key,fallback){
+  var dict=I18N[uiLang]||I18N.en;
+  var m=dict[group]||{};
+  if(m[key]!==undefined)return m[key];
+  return fallback!==undefined?fallback:key;
+}
+
+var state={};
+function blankEntry(){return {status:"pending",option:null,note:""};}
+decisions.forEach(function(d){state[d.id]=blankEntry();});
+
+var currentId=decisions.length?decisions[0].id:null;
+var currentView="decidir";
+var evidenceOpen=false;
+var undoStack=[];
+var noteUndoDoneFor=null;
+var storageOK=true;
+var restoredSavedAt=null;
+var lastSavedTimeStr=null;
+var toastTimer=null;
+var queueOrder="priority";
+var hintDismissed=false;
+var hintStarted=false;
+var singleKeyShortcuts=true;
+var savedTheme=null; /* null until the user picks one; the OS preference applies meanwhile */
+var darkQuery=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+function effectiveTheme(){return savedTheme||(darkQuery&&darkQuery.matches?"dark":"light");}
+
+function optionOf(decision,optId){if(!decision||!optId)return null;for(var i=0;i<decision.options.length;i++){if(decision.options[i].id===optId)return decision.options[i];}return null;}
+function optionNumber(decision,optId){if(!decision||!optId)return null;for(var i=0;i<decision.options.length;i++){if(decision.options[i].id===optId)return i+1;}return null;}
+function appendPath(parent,text){var parts=String(text===undefined||text===null?"":text).split("/");parts.forEach(function(part,i){if(part)parent.appendChild(document.createTextNode(part));if(i<parts.length-1){parent.appendChild(document.createTextNode("/"));parent.appendChild(document.createElement("wbr"));}});}
+function statusForAction(actionType){
+  var a=String(actionType||"").toLowerCase();
+  if(a==="implement"||a==="adjust"||a==="investigate"||a==="implementar"||a==="ajustar"||a==="investigar")return "approved";
+  if(a==="defer"||a==="adiar")return "deferred";
+  if(a==="keep"||a==="reject"||a==="manter"||a==="rejeitar")return "rejected";
+  return "pending";
+}
+function isConflictType(t){return t==="conflict"||t==="conflito";}
+function isDepType(t){return t==="dependency"||t==="dependencia";}
+
+/* interactions */
+function computeInteractions(){
+  var activeConflicts=[];var openDependencies=[];
+  var byDecision={};
+  function addLink(fromId,entry){if(!fromId)return;if(!byDecision[fromId])byDecision[fromId]=[];byDecision[fromId].push(entry);}
+  interactionsRaw.forEach(function(it){
+    if(isConflictType(it.type)&&it.a&&it.b){
+      var aId=it.a.id,bId=it.b.id;
+      var aOpt=state[aId]?state[aId].option:null;
+      var aActive=!!(it.a.options&&aOpt&&it.a.options.indexOf(aOpt)>=0);
+      var bActive=false;
+      if(it.b.options===null){bActive=aActive;}
+      else{var bOpt=state[bId]?state[bId].option:null;bActive=!!(it.b.options&&bOpt&&it.b.options.indexOf(bOpt)>=0);}
+      var isActive=aActive&&bActive;
+      addLink(aId,{type:"conflict",interactionId:it.id,otherId:bId,message:it.message,active:isActive});
+      addLink(bId,{type:"conflict",interactionId:it.id,otherId:aId,message:it.message,active:isActive});
+      if(isActive)activeConflicts.push({id:it.id,decisions:[aId,bId],message:it.message,a:aId,b:bId,aOption:aOpt,bOption:(it.b.options===null?null:bOpt)});
+    }else if(isDepType(it.type)&&it.source&&it.needs){
+      var sId=it.source.id,nId=it.needs.id;
+      var sOpt=state[sId]?state[sId].option:null;
+      var sActive=!!(it.source.options&&sOpt&&it.source.options.indexOf(sOpt)>=0);
+      var nOpt=state[nId]?state[nId].option:null;
+      var satisfied=!!(it.needs.options&&nOpt&&it.needs.options.indexOf(nOpt)>=0);
+      var kind=null;
+      if(sActive&&!satisfied){
+        var nEntry=state[nId];
+        kind=(!nEntry||nEntry.status==="pending")?"open":"unmet";
+        openDependencies.push({id:it.id,decisions:[sId,nId],message:it.message,state:kind,source:sId,needs:nId,sourceOption:sOpt,needsOptions:it.needs.options?it.needs.options.slice():[]});
+      }
+      addLink(sId,{type:"dependency",interactionId:it.id,otherId:nId,message:it.message,active:sActive&&!satisfied,state:kind,role:"source"});
+      addLink(nId,{type:"dependency",interactionId:it.id,otherId:sId,message:it.message,active:sActive&&!satisfied,state:kind,role:"needs"});
+    }
+  });
+  return {conflicts:activeConflicts,dependencies:openDependencies,active_conflicts:activeConflicts,open_dependencies:openDependencies,byDecision:byDecision};
+}
+function conflictIdsActive(comp){
+  var set={};comp.conflicts.forEach(function(c){c.decisions.forEach(function(id){set[id]=true;});});return set;
+}
+function linkedIdsFor(id,comp){
+  var out=[];var seen={};
+  ((comp.byDecision[id]||[])).forEach(function(e){if(!seen[e.otherId]){seen[e.otherId]=true;out.push(e.otherId);}});
+  return out;
+}
+
+/* storage: one key per project and catalog, so answers never carry over to another workbench */
+function fnv1a32(text){
+  var h=0x811c9dc5;
+  for(var i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193);}
+  return ("0000000"+(h>>>0).toString(16)).slice(-8);
+}
+var CATALOG_HASH=fnv1a32(JSON.stringify(catalog));
+var STORAGE_KEY="agent-postmortem-wb:"+(normalize(projectName).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||"project")+":"+CATALOG_HASH;
+function setSaveStateText(text,isFail,isSaved){
+  var t=byIdEl("saveStateText");if(t)t.textContent=text;
+  var w=byIdEl("saveState");if(w)w.classList.toggle("is-fail",!!isFail);
+  var ck=byIdEl("saveCheckIcon");var al=byIdEl("saveAlertIcon");
+  if(ck&&al){
+    if(isFail){ck.setAttribute("hidden","");al.removeAttribute("hidden");}
+    else if(isSaved){ck.removeAttribute("hidden");al.setAttribute("hidden","");}
+    else{ck.setAttribute("hidden","");al.setAttribute("hidden","");}
+  }
+}
+function refreshSaveState(){
+  if(!storageOK){setSaveStateText(tr("save_fail"),true,false);}
+  else if(lastSavedTimeStr){setSaveStateText(tr("save_at",{time:lastSavedTimeStr}),false,true);}
+  else{setSaveStateText(tr("save_none"),false,false);}
+}
+function save(){
+  var payload={version:1,catalogHash:CATALOG_HASH,savedAt:new Date().toISOString(),uiLang:uiLang,theme:savedTheme,currentId:currentId,state:state,queueOrder:queueOrder,hintDismissed:hintDismissed,hintStarted:hintStarted,singleKeyShortcuts:singleKeyShortcuts};
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
+    storageOK=true;
+    lastSavedTimeStr=formatTime(new Date());
+    refreshSaveState();
+  }catch(e){
+    storageOK=false;
+    refreshSaveState();
+  }
+}
+function restore(){
+  var raw=null;
+  try{raw=localStorage.getItem(STORAGE_KEY);}catch(e){storageOK=false;refreshSaveState();return;}
+  if(!raw)return;
+  var data;
+  try{data=JSON.parse(raw);}catch(e){return;}
+  if(!data||typeof data!=="object"||data.catalogHash!==CATALOG_HASH)return;
+  if(data.state&&typeof data.state==="object"){
+    Object.keys(data.state).forEach(function(id){
+      if(!decisionById[id])return;
+      var s=data.state[id];var entry=blankEntry();
+      if(s&&["pending","approved","deferred","rejected"].indexOf(s.status)>=0)entry.status=s.status;
+      if(s&&s.option&&optionOf(decisionById[id],s.option))entry.option=s.option;
+      if(!entry.option&&(entry.status==="approved"||entry.status==="rejected"))entry.status="pending";
+      if(s&&typeof s.note==="string")entry.note=s.note;
+      state[id]=entry;
+    });
+  }
+  if(data&&(data.theme==="dark"||data.theme==="light"))savedTheme=data.theme;
+  if(data&&data.uiLang)uiLang=normLang(data.uiLang);
+  if(data&&data.savedAt)restoredSavedAt=data.savedAt;
+  if(data&&data.currentId&&decisionById[data.currentId])currentId=data.currentId;
+  if(data&&(data.queueOrder==="priority"||data.queueOrder==="prioridade"))queueOrder="priority";
+  else if(data&&(data.queueOrder==="category"||data.queueOrder==="assunto"))queueOrder="category";
+  if(data&&data.hintDismissed)hintDismissed=true;
+  if(data&&data.hintStarted)hintStarted=true;
+  if(data&&typeof data.singleKeyShortcuts==="boolean")singleKeyShortcuts=data.singleKeyShortcuts;
+  for(var _hi=0;_hi<decisions.length;_hi++){if(state[decisions[_hi].id].status!=="pending"){hintStarted=true;break;}}
+}
+
+/* toast and messages */
+function showToast(text){
+  var t=byIdEl("toast");t.textContent=text;t.hidden=false;
+  try{
+    var zone=null;var r=null;
+    if(window.innerWidth>900&&window.innerWidth<=1240){zone=document.querySelector(".work-main");}
+    else if(window.innerWidth>900){zone=byIdEl("readingCol");}
+    else{zone=byIdEl("main");}
+    if(zone)r=zone.getBoundingClientRect();
+    if(r&&r.width>0){
+      t.style.left=Math.round(r.left+r.width/2)+"px";
+      t.style.bottom=window.innerWidth<=900?"72px":"16px";
+      t.style.transform="translateX(-50%)";
+      t.style.maxWidth=Math.max(280,Math.round(r.width-32))+"px";
+    }
+  }catch(e){}
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.hidden=true;},2500);
+}
+function reviewMessage(text){var m=byIdEl("reviewMsg");if(m)m.textContent=text;}
+
+/* svg icons */
+function svgEl(tag,attrs){var n=document.createElementNS("http://www.w3.org/2000/svg",tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k]);});return n;}
+function makeStatusIcon(status){
+  var svg=svgEl("svg",{viewBox:"0 0 24 24",width:"16",height:"16","aria-hidden":"true",focusable:"false"});
+  if(status==="approved"){
+    svg.appendChild(svgEl("circle",{cx:"12",cy:"12",r:"9",fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+    svg.appendChild(svgEl("path",{d:"M8 12.5 L11 15.5 L16 9",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round","stroke-linejoin":"round"}));
+  }else if(status==="deferred"){
+    svg.appendChild(svgEl("circle",{cx:"12",cy:"12",r:"9",fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+    svg.appendChild(svgEl("path",{d:"M12 7 L12 12 L15.5 14",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round","stroke-linejoin":"round"}));
+  }else if(status==="rejected"){
+    svg.appendChild(svgEl("circle",{cx:"12",cy:"12",r:"9",fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+    svg.appendChild(svgEl("path",{d:"M7.5 12 L16.5 12",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round"}));
+  }else{
+    svg.appendChild(svgEl("circle",{cx:"12",cy:"12",r:"9",fill:"none",stroke:"currentColor","stroke-width":"1.5"}));
+  }
+  return svg;
+}
+function makeConflictMark(){
+  var span=makeEl("span","conflict-mark");
+  var lbl=tr("conflict_mark");
+  span.setAttribute("role","img");span.setAttribute("aria-label",lbl);span.title=lbl;
+  var svg=svgEl("svg",{viewBox:"0 0 24 24",width:"16",height:"16","aria-hidden":"true",focusable:"false"});
+  svg.appendChild(svgEl("path",{d:"M12 3 L22 20 L2 20 Z",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linejoin":"round"}));
+  svg.appendChild(svgEl("path",{d:"M12 9 L12 14",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round"}));
+  svg.appendChild(svgEl("circle",{cx:"12",cy:"17.2",r:"1.3",fill:"currentColor"}));
+  span.appendChild(svg);span.appendChild(makeEl("span","sr-only",lbl));
+  return span;
+}
+
+/* i18n static DOM update */
+function populateFilterSelects(){
+  var statusSel=byIdEl("filterStatus");
+  var prioSel=byIdEl("filterPriority");
+  var scopeSel=byIdEl("filterScope");
+  var prevStatus=statusSel.value;
+  var prevPrio=prioSel.value;
+  var prevScope=scopeSel.value;
+
+  statusSel.textContent="";
+  [["","filter_all"],["pending","filter_pending"],["conflict","filter_conflict"]].forEach(function(p){
+    var o=makeEl("option",null,tr(p[1]));o.value=p[0];statusSel.appendChild(o);
+  });
+  statusSel.value=prevStatus;
+
+  prioSel.textContent="";
+  var oa=makeEl("option",null,tr("filter_all"));oa.value="";prioSel.appendChild(oa);
+  PRIORITY_ORDER.forEach(function(p){
+    var o=makeEl("option",null,mapWord("priorities",p,p));o.value=p;prioSel.appendChild(o);
+  });
+  prioSel.value=prevPrio;
+
+  var seenScopes={};var scopes=[];
+  decisions.forEach(function(d){
+    if(d.scope&&!seenScopes[d.scope]){seenScopes[d.scope]=true;scopes.push(d.scope);}
+  });
+  scopeSel.textContent="";
+  var oas=makeEl("option",null,tr("filter_all_scopes"));oas.value="";scopeSel.appendChild(oas);
+  scopes.forEach(function(s){
+    var o=makeEl("option",null,mapWord("scopes",s,s));o.value=s;scopeSel.appendChild(o);
+  });
+  scopeSel.value=seenScopes[prevScope]?prevScope:"";
+}
+function renderShortcutsList(){
+  var dl=byIdEl("shortcutsList");dl.textContent="";
+  var rows=tr("shortcut_rows");
+  if(!Array.isArray(rows))return;
+  rows.forEach(function(r){
+    var dt=makeEl("dt");
+    var keys=r[0];
+    keys.forEach(function(k,idx){
+      if(idx>0){
+        dt.appendChild(document.createTextNode(keys[0]==="1"?" - ":" / "));
+      }
+      dt.appendChild(makeEl("kbd",null,k));
+    });
+    dl.appendChild(dt);
+    dl.appendChild(makeEl("dd",null,r[1]));
+  });
+}
+function renderSourceMeta(){
+  var el=byIdEl("sourceMeta");
+  if(!el)return;
+  if(sourceInfo&&sourceInfo.label){
+    el.hidden=false;
+    el.textContent=tr("source_line",{
+      project:projectName,
+      label:sourceInfo.label,
+      sessions:sourceInfo.sessions!==undefined?sourceInfo.sessions:0,
+      verified:sourceInfo.findings_verified!==undefined?sourceInfo.findings_verified:0,
+      fp:sourceInfo.false_positives_rejected!==undefined?sourceInfo.false_positives_rejected:0
+    });
+  }else{
+    el.hidden=true;
+  }
+}
+function applyLanguageUI(){
+  document.documentElement.lang=uiLang;
+  document.title=tr("doc_title");
+  byIdEl("brandTitle").textContent=tr("brand");
+  byIdEl("navTabs").setAttribute("aria-label",tr("nav_views"));
+  byIdEl("tabDecide").textContent=tr("tab_decide");
+  byIdEl("tabTrail").textContent=tr("tab_trail");
+  byIdEl("tabReviewText").textContent=tr("tab_review");
+  byIdEl("view-decidir").setAttribute("aria-label",tr("tab_decide"));
+  byIdEl("view-resolvido").setAttribute("aria-label",tr("tab_trail"));
+  byIdEl("view-revisar").setAttribute("aria-label",tr("tab_review"));
+  byIdEl("queue").setAttribute("aria-label",tr("queue_label"));
+  byIdEl("drawerTitle").textContent=tr("queue_label");
+  byIdEl("queueOpenLabel").textContent=tr("queue_label");
+  byIdEl("closeDrawerBtn").setAttribute("aria-label",tr("drawer_close"));
+  byIdEl("progressBar").setAttribute("aria-label",tr("progress_label"));
+  byIdEl("searchLabel").textContent=tr("search_placeholder");
+  byIdEl("searchInput").setAttribute("placeholder",tr("search_placeholder"));
+  byIdEl("filterStatusLabel").textContent=tr("filter_status");
+  byIdEl("filterPriorityLabel").textContent=tr("filter_priority");
+  byIdEl("filterScopeLabel").textContent=tr("filter_scope");
+  byIdEl("clearFiltersBtn").textContent=tr("clear_filters");
+  byIdEl("clearFiltersEmptyBtn").textContent=tr("clear_filters");
+  byIdEl("stripFull").textContent=tr("strip_full");
+  byIdEl("stripFull").title=tr("strip_full");
+  byIdEl("stripShort").textContent=tr("strip_short");
+  byIdEl("stripShort").title=tr("strip_short");
+  byIdEl("hintCloseBtn").setAttribute("aria-label",tr("hint_dismiss"));
+  byIdEl("whyHeading").textContent=tr("why_heading");
+  byIdEl("howHeading").textContent=tr("how_heading");
+  byIdEl("observeHeading").textContent=tr("observe_heading");
+  byIdEl("axesHeading").textContent=tr("axes_heading");
+  byIdEl("thAxis").textContent=tr("th_axis");
+  byIdEl("thNow").textContent=tr("th_now");
+  byIdEl("thAfter").textContent=tr("th_after");
+  byIdEl("choiceCol").setAttribute("aria-label",tr("choice_label"));
+  byIdEl("choiceLegend").textContent=tr("choice_label");
+  byIdEl("noteLabel").textContent=tr("note_label");
+  byIdEl("noteInput").setAttribute("placeholder",tr("note_placeholder"));
+  byIdEl("deferBtn").textContent=tr("defer");
+  byIdEl("clearBtn").textContent=tr("clear");
+  byIdEl("prevBtn").textContent=tr("prev");
+  byIdEl("nextBtn").textContent=tr("next");
+  byIdEl("prevBtnMobile").textContent=tr("prev");
+  byIdEl("nextBtnMobile").textContent=tr("next");
+  byIdEl("trailTitle").textContent=tr("trail_title");
+  byIdEl("trailNote").textContent=tr("trail_note");
+  byIdEl("reviewTitle").textContent=tr("review_title");
+  byIdEl("downloadBtn").textContent=tr("download_btn",{file:exportFilename});
+  byIdEl("copyChatBtn").textContent=tr("copy_chat_btn");
+  byIdEl("stepThreeText").textContent=tr("step_three");
+  byIdEl("conflictsHeading").textContent=tr("conflicts_heading");
+  byIdEl("depsHeading").textContent=tr("deps_heading");
+  byIdEl("onlyUnansweredLabel").textContent=tr("only_unanswered");
+  byIdEl("thRevDec").textContent=tr("th_rev_dec");
+  byIdEl("thRevChoice").textContent=tr("th_rev_choice");
+  byIdEl("thRevNote").textContent=tr("th_rev_note");
+  byIdEl("otherActionsSec").setAttribute("aria-label",tr("other_actions"));
+  byIdEl("otherActionsHeading").textContent=tr("other_actions");
+  byIdEl("copyJsonBtn").textContent=tr("copy_json");
+  byIdEl("importBtn").textContent=tr("import_json");
+  byIdEl("bulkBtn").textContent=tr("bulk_btn");
+  byIdEl("reviewUndoBtn").textContent=tr("undo");
+  byIdEl("resetBtn").textContent=tr("reset_all");
+  byIdEl("bulkConfirmBtn").textContent=tr("confirm");
+  byIdEl("bulkCancelBtn").textContent=tr("cancel");
+  byIdEl("resetConfirmText").textContent=tr("reset_confirm");
+  byIdEl("resetConfirmBtn").textContent=tr("reset_all");
+  byIdEl("resetCancelBtn").textContent=tr("cancel");
+  byIdEl("shortcutsBtn").setAttribute("aria-label",tr("shortcuts_label"));
+  byIdEl("shortcutsBtn").setAttribute("title",tr("shortcuts_title"));
+  byIdEl("shortcutsTitle").textContent=tr("shortcuts_heading");
+  byIdEl("shortcutsCloseBtn").textContent=tr("close");
+  byIdEl("copyTitle").textContent=tr("copy_title");
+  byIdEl("copyDesc").textContent=tr("copy_desc");
+  byIdEl("copyDialogCloseBtn").textContent=tr("close");
+  byIdEl("langBtn").setAttribute("aria-label",tr("lang_switch_label"));
+  var sklEl=byIdEl("singleKeyLabel");if(sklEl)sklEl.textContent=tr("single_key_shortcuts");
+  var sktEl=byIdEl("singleKeyToggle");if(sktEl)sktEl.checked=singleKeyShortcuts;
+  var axCapEl=byIdEl("axesCaption");if(axCapEl)axCapEl.textContent=tr("axes_caption");
+  var revCapEl=byIdEl("reviewCaption");if(revCapEl)revCapEl.textContent=tr("review_caption");
+  byIdEl("langOptEn").classList.toggle("is-active",uiLang==="en");
+  byIdEl("langOptPt").classList.toggle("is-active",uiLang==="pt-BR");
+  populateFilterSelects();
+  renderShortcutsList();
+  renderSourceMeta();
+  setTheme(effectiveTheme(),false);
+  refreshSaveState();
+}
+
+/* filtering */
+function orderedDecisions(list){
+  return (list||[]).slice().sort(function(a,b){
+    var ka,kb;
+    if(queueOrder==="priority"){ka=PRIORITY_ORDER.indexOf(a.priority);kb=PRIORITY_ORDER.indexOf(b.priority);if(ka<0)ka=99;if(kb<0)kb=99;}
+    else{ka=(categoryIndex[a.category]===undefined?99:categoryIndex[a.category]);kb=(categoryIndex[b.category]===undefined?99:categoryIndex[b.category]);}
+    if(ka!==kb)return ka-kb;
+    return (decisionIndex[a.id]||0)-(decisionIndex[b.id]||0);
+  });
+}
+function visibleDecisions(comp){
+  var q=normalize(byIdEl("searchInput").value);
+  var fStatus=byIdEl("filterStatus").value;
+  var fPriority=byIdEl("filterPriority").value;
+  var fScope=byIdEl("filterScope").value;
+  var conflictSet=conflictIdsActive(comp);
+  var filtered=decisions.filter(function(d){
+    var entry=state[d.id];
+    if(fStatus==="pending"&&entry.status!=="pending")return false;
+    if(fStatus==="conflict"&&!conflictSet[d.id])return false;
+    if(fPriority&&d.priority!==fPriority)return false;
+    if(fScope&&d.scope!==fScope)return false;
+    if(q){
+      var parts=[d.id,d.title,d.summary];
+      (d.options||[]).forEach(function(o){parts.push(o.id);parts.push(String(optionNumber(d,o.id)));parts.push(o.label);parts.push(o.consequence||"");});
+      (d.covers||[]).forEach(function(c){parts.push(c);});
+      var hay=normalize(parts.join(" "));
+      if(hay.indexOf(q)<0)return false;
+    }
+    return true;
+  });
+  return orderedDecisions(filtered);
+}
+function activeFilterCount(){
+  var n=0;
+  if(byIdEl("filterStatus").value)n++;
+  if(byIdEl("filterPriority").value)n++;
+  if(byIdEl("filterScope").value)n++;
+  return n;
+}
+function updateFilterCount(){
+  var n=activeFilterCount();
+  var bt=byIdEl("filtersBtnText");if(bt)bt.textContent=n>0?tr("filters_n",{n:n}):tr("filters");
+  var tg=byIdEl("filtersToggle");if(tg)tg.setAttribute("aria-label",n>0?tr("filters_aria_n",{n:n}):tr("filters"));
+}
+function setQueueOrder(order,announce){
+  if(order!=="priority"&&order!=="category")return;
+  queueOrder=order;
+  save();
+  renderQueue(computeInteractions(),true);
+  if(announce)showToast(queueOrder==="category"?tr("order_toast_category"):tr("order_toast_priority"));
+}
+function updateHint(){
+  var el=byIdEl("firstVisitHint");if(!el)return;
+  var show=!hintDismissed&&!hintStarted&&counts().answered===0&&decisions.length>0;
+  el.hidden=!show;
+  if(show){
+    var p0=decisions.filter(function(d){return d.priority==="P0";}).length;
+    byIdEl("hintMain").textContent=tr("hint_main",{n:p0});
+    byIdEl("hintKeys").textContent=tr("hint_keys");
+  }
+}
+function counts(){
+  var c={approved:0,deferred:0,rejected:0,pending:0,total:decisions.length,answered:0};
+  decisions.forEach(function(d){var s=state[d.id].status;if(c[s]!==undefined)c[s]++;});
+  c.answered=c.total-c.pending;
+  return c;
+}
+
+/* readout rail */
+function updateReadoutRail(c){
+  var ticks=byIdEl("railTicks");if(!ticks)return;
+  ticks.textContent="";
+  decisions.forEach(function(d){
+    var st=state[d.id]?state[d.id].status:"pending";
+    ticks.appendChild(makeEl("span","tick tick-"+st+(d.id===currentId?" is-current":"")));
+  });
+  var curEl=byIdEl("railCurrent");if(curEl){curEl.textContent=currentId||"";curEl.title=currentId||"";}
+  c=c||counts();
+  var countsEl=byIdEl("railCounts");if(!countsEl)return;
+  countsEl.textContent="";
+  var pairs=[[c.approved,"approved"],[c.deferred,"deferred"],[c.rejected,"rejected"],[c.pending,"pending"]];
+  var vis=makeEl("span","rail-counts-vis");vis.setAttribute("aria-hidden","true");
+  var fullParts=[];
+  pairs.forEach(function(pr,i){
+    var word=mapWord("statuses",pr[1],pr[1]);
+    fullParts.push(pr[0]+" "+word);
+    if(i>0)vis.appendChild(makeEl("span","rail-sep","\u00b7"));
+    var item=makeEl("span","rail-count-item");
+    item.appendChild(makeEl("strong",null,String(pr[0])));
+    item.appendChild(makeEl("span","rail-count-word"," "+word));
+    item.appendChild(makeEl("span","rail-count-short"," "+tr("rail_short_"+pr[1])));
+    vis.appendChild(item);
+  });
+  countsEl.appendChild(vis);
+  countsEl.appendChild(makeEl("span","sr-only",fullParts.join(", ")));
+  countsEl.title=fullParts.join(" \u00b7 ");
+}
+/* queue render */
+function renderQueue(comp,scrollCurrent){
+  comp=comp||computeInteractions();
+  var c=counts();
+  var prog=tr("progress_text",{done:c.answered,total:c.total});
+  byIdEl("progressText").textContent=prog;
+  byIdEl("queueOpenText").textContent=prog;
+  byIdEl("orderBtnText").textContent=queueOrder==="priority"?tr("order_priority"):tr("order_category");
+  updateFilterCount();
+  var pct=c.total?Math.round((c.answered/c.total)*100):0;
+  byIdEl("progressFill").style.width=pct+"%";
+  byIdEl("progressBar").setAttribute("aria-valuenow",String(pct));
+  byIdEl("progressBar").setAttribute("aria-valuetext",prog);
+  updateReadoutRail(c);
+  byIdEl("pendingCount").textContent="("+c.pending+")";
+  var vis=visibleDecisions(comp);
+  var list=byIdEl("queueList");
+  var prevScroll=list?list.scrollTop:0;
+  list.textContent="";
+  var conflictSet=conflictIdsActive(comp);
+  var groups=[];
+  if(queueOrder==="priority"){
+    PRIORITY_ORDER.forEach(function(p){
+      var items=vis.filter(function(d){return d.priority===p;});
+      if(items.length)groups.push({label:mapWord("priorities",p,p),items:items});
+    });
+    var restP=vis.filter(function(d){return PRIORITY_ORDER.indexOf(d.priority)<0;});
+    if(restP.length)groups.push({label:tr("group_other"),items:orderedDecisions(restP)});
+  }else{
+    categories.forEach(function(cat){
+      var items=vis.filter(function(d){return d.category===cat.id;});
+      if(items.length)groups.push({label:cat.label||cat.id,items:items});
+    });
+    var rest=vis.filter(function(d){return categoryIndex[d.category]===undefined;});
+    if(rest.length)groups.push({label:tr("group_other"),items:rest});
+  }
+  groups.forEach(function(g){
+    var answeredInGroup=0;
+    g.items.forEach(function(d){if(state[d.id].status!=="pending")answeredInGroup++;});
+    var gh=makeEl("h2","queue-group-title");
+    gh.appendChild(makeEl("span","queue-group-label",g.label));
+    gh.appendChild(makeEl("span","queue-group-count",tr("pos_of",{i:answeredInGroup,total:g.items.length})));
+    list.appendChild(gh);
+    g.items.forEach(function(d){
+      var entry=state[d.id];
+      var btn=makeEl("button","qrow"+(d.id===currentId?" current":""));
+      btn.type="button";btn.dataset.decisionId=d.id;
+      var other=queueOrder==="priority"?(catLabel[d.category]||d.category):mapWord("priorities",d.priority,d.priority);
+      var statusLabel=mapWord("statuses",entry.status,entry.status);
+      if(d.id===currentId)btn.setAttribute("aria-current","true");
+      var aria=d.id+" "+(d.title||"")+". "+statusLabel;
+      if(conflictSet[d.id])aria+=". "+tr("conflict_mark");
+      btn.setAttribute("aria-label",aria);
+      var main=makeEl("span","qrow-main");
+      var topline=makeEl("span","qrow-topline");
+      var qtick=makeEl("span","tick tick-"+entry.status);qtick.setAttribute("aria-hidden","true");topline.appendChild(qtick);
+      topline.appendChild(makeEl("span","qrow-id",d.id));
+      topline.appendChild(makeEl("span","qrow-statusword statusword-"+entry.status,statusLabel));
+      main.appendChild(topline);
+      main.appendChild(makeEl("span","qrow-title",d.title||""));
+      var descId="qrow-desc-"+d.id;
+      var meta=makeEl("span","qrow-meta",other);
+      meta.id=descId;
+      btn.setAttribute("aria-describedby",descId);
+      main.appendChild(meta);
+      btn.appendChild(main);
+      var iconWrap=makeEl("span","qrow-icon"+(entry.status==="approved"?" is-approved":entry.status==="deferred"?" is-deferred":entry.status==="rejected"?" is-rejected":""));
+      iconWrap.appendChild(makeStatusIcon(entry.status));
+      iconWrap.appendChild(makeEl("span","sr-only",statusLabel));
+      btn.appendChild(iconWrap);
+      if(conflictSet[d.id])btn.appendChild(makeConflictMark());
+      btn.addEventListener("click",function(){goToDecision(d.id,{closeDrawer:true});});
+      list.appendChild(btn);
+    });
+  });
+  var empty=byIdEl("queueEmpty");
+  if(!vis.length){
+    empty.hidden=false;
+    var q=byIdEl("searchInput").value.trim();
+    byIdEl("emptySearchText").textContent=q?tr("empty_search",{q:q}):tr("empty_filters");
+  }else{empty.hidden=true;}
+  if(scrollCurrent&&currentId){
+    var cur=list.querySelector('[data-decision-id="'+CSS.escape(currentId)+'"]');
+    if(cur){
+      var target=cur.offsetTop-(list.clientHeight-cur.offsetHeight)/2;
+      list.scrollTop=Math.max(0,target);
+    }
+  }else{
+    list.scrollTop=prevScroll;
+  }
+  updatePosition(comp,vis);
+}
+function updatePosition(comp,vis){
+  vis=vis||visibleDecisions(comp||computeInteractions());
+  var idx=vis.findIndex(function(d){return d.id===currentId;});
+  var label;
+  if(idx>=0)label=tr("pos_of",{i:idx+1,total:vis.length});
+  else{
+    var allIdx=decisions.findIndex(function(d){return d.id===currentId;});
+    label=decisions.length?tr("pos_of",{i:allIdx+1,total:decisions.length}):"0 / 0";
+  }
+  byIdEl("mobilePos").textContent=label;
+  var prevDisabled=(idx>=0)?(idx<=0):!decisions.length;
+  var nextDisabled=(idx>=0)?(idx>=vis.length-1):!decisions.length;
+  ["prevBtn","prevBtnMobile"].forEach(function(id){byIdEl(id).disabled=prevDisabled;});
+  ["nextBtn","nextBtnMobile"].forEach(function(id){byIdEl(id).disabled=nextDisabled;});
+}
+
+/* reading render */
+function renderReading(){
+  var d=decisionById[currentId];
+  if(!d){
+    byIdEl("decisionTitle").textContent="";
+    byIdEl("decisionSummary").textContent=tr("empty_filters");
+    byIdEl("secWhy").hidden=true;
+    byIdEl("secHow").hidden=true;
+    byIdEl("secTable").hidden=true;
+    byIdEl("evidenceDrawer").hidden=true;
+    updateHint();
+    return;
+  }
+  byIdEl("evidenceDrawer").hidden=false;
+  var meta=byIdEl("metaLine");meta.textContent="";
+  meta.appendChild(makeEl("p","meta-id",d.id));
+  var def=makeEl("dl","meta-def");
+  function cleanLabel(s){return String(s||"").replace(/:\s*$/,"");}
+  function defItem(labelText,valueText,extraClass){
+    var wrap=makeEl("div","meta-item");
+    wrap.appendChild(makeEl("dt",null,labelText));
+    wrap.appendChild(makeEl("dd",extraClass||null,valueText));
+    return wrap;
+  }
+  function lowerFirst(s){s=String(s||"");return s?s.charAt(0).toLowerCase()+s.slice(1):s;}
+  def.appendChild(defItem(cleanLabel(tr("meta_priority")),mapWord("priorities",d.priority,d.priority),"meta-priority"));
+  def.appendChild(defItem(cleanLabel(tr("meta_scope")),mapWord("scopes",d.scope,d.scope)));
+  if(d.effort)def.appendChild(defItem(cleanLabel(tr("meta_effort")),lowerFirst(d.effort)));
+  if(d.reversibility){
+    var rev=mapWord("reversibility",d.reversibility,lowerFirst(d.reversibility));
+    def.appendChild(defItem(cleanLabel(tr("meta_undo")),rev));
+  }
+  meta.appendChild(def);
+  byIdEl("decisionTitle").textContent=d.title||"";
+  byIdEl("decisionSummary").textContent=d.summary||"";
+  byIdEl("whyText").textContent=d.why||"";
+  byIdEl("mentalText").textContent=d.mental_model||"";
+  byIdEl("observeText").textContent=d.observe||"";
+  byIdEl("secWhy").hidden=!(d.why);
+  byIdEl("secHow").hidden=!(d.mental_model||d.observe);
+  var axesBody=byIdEl("axesBody");axesBody.textContent="";
+  (d.axes||[]).forEach(function(ax){
+    var trEl=makeEl("tr");
+    var td1=makeEl("td");td1.className="axis-cell";td1.setAttribute("data-label","");
+    td1.appendChild(makeEl("span","axis-name",mapWord("axes",ax.axis,ax.axis)));
+    var eCls=EFFECT_CLASS[ax.effect]||"same";
+    var eff=makeEl("span","effect effect-"+eCls,(EFFECT_ARROWS[ax.effect]||"")+" "+mapWord("effects",ax.effect,ax.effect));
+    td1.appendChild(eff);
+    var td2=makeEl("td",null,ax.now||"");td2.setAttribute("data-label",tr("th_now"));
+    var td3=makeEl("td","after-cell",ax.after||"");td3.setAttribute("data-label",tr("th_after"));
+    trEl.appendChild(td1);trEl.appendChild(td2);trEl.appendChild(td3);
+    axesBody.appendChild(trEl);
+  });
+  byIdEl("secTable").hidden=!(d.axes&&d.axes.length);
+  renderEvidence(d);
+  updateHint();
+}
+function sectionTitle(parent,text){
+  var h=makeEl("h3","ev-h",text);parent.appendChild(h);return h;
+}
+function renderEvidence(d){
+  var ev=d.evidence||{};
+  var excerpts=Array.isArray(ev.excerpts)?ev.excerpts:[];
+  var live=Array.isArray(ev.live)?ev.live:[];
+  var summary=byIdEl("evidenceSummary");summary.textContent="";
+  var evHead=makeEl("span","ev-head");
+  evHead.appendChild(makeEl("span","ev-title",tr("evidence_title")));
+  evHead.appendChild(makeEl("span","badge-label",mapWord("badges",ev.badge,ev.badge||mapWord("badges","not_judged"))));
+  summary.appendChild(evHead);
+  summary.appendChild(makeEl("span","ev-counts",excerpts.length+" "+plural(excerpts.length,tr("excerpt_one"),tr("excerpt_many"))+", "+live.length+" "+plural(live.length,tr("fact_one"),tr("fact_many"))));
+  var chev=makeEl("span","ev-chevron");
+  var chevSvg=svgEl("svg",{viewBox:"0 0 24 24",width:"16",height:"16","aria-hidden":"true",focusable:"false"});
+  chevSvg.appendChild(svgEl("path",{d:"M6 9 L12 15 L18 9",fill:"none",stroke:"currentColor","stroke-width":"1.5","stroke-linecap":"round","stroke-linejoin":"round"}));
+  chev.appendChild(chevSvg);summary.appendChild(chev);
+  var body=byIdEl("evidenceBody");body.textContent="";
+  if(ev.badge_note)body.appendChild(makeEl("p","body-text",ev.badge_note));
+  if(Array.isArray(ev.metrics)&&ev.metrics.length){
+    sectionTitle(body,tr("ev_metrics"));
+    var wrapM=makeEl("div","metrics");
+    ev.metrics.forEach(function(m){
+      var item=makeEl("div","metric");
+      item.appendChild(makeEl("span","metric-value",String(m.value===undefined?"":m.value)));
+      item.appendChild(makeEl("span","metric-label",m.label||""));
+      if(m.source){var srcSpan=makeEl("span","metric-source");appendPath(srcSpan,m.source);item.appendChild(srcSpan);}
+      wrapM.appendChild(item);
+    });
+    body.appendChild(wrapM);
+  }
+  if(excerpts.length){
+    sectionTitle(body,tr("ev_excerpts"));
+    excerpts.forEach(function(ex){
+      var bq=makeEl("blockquote","excerpt");
+      bq.appendChild(makeEl("p",null,"“"+(ex.text||"")+"”"));
+      if(ex.uid)bq.appendChild(makeEl("cite",null,ex.uid));
+      if(ex.plain){
+        var ep=makeEl("p","excerpt-plain");
+        ep.appendChild(makeEl("strong",null,tr("ev_plain_prefix")));
+        ep.appendChild(document.createTextNode(ex.plain));
+        bq.appendChild(ep);
+      }
+      body.appendChild(bq);
+    });
+  }
+  if(live.length){
+    sectionTitle(body,tr("ev_live"));
+    var ul=makeEl("ul","plain-list");
+    live.forEach(function(lv){
+      var li=makeEl("li");
+      li.appendChild(makeEl("span",null,lv.text||""));
+      if(lv.source){li.appendChild(makeEl("br"));var sp=makeEl("span","mono muted");appendPath(sp,lv.source);li.appendChild(sp);}
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+  }
+  if(Array.isArray(ev.caveats)&&ev.caveats.length){
+    sectionTitle(body,tr("ev_caveats"));
+    var ul2=makeEl("ul","plain-list");
+    ev.caveats.forEach(function(cv){ul2.appendChild(makeEl("li",null,String(cv)));});
+    body.appendChild(ul2);
+  }
+  if(Array.isArray(d.target_files)&&d.target_files.length){
+    sectionTitle(body,tr("ev_files"));
+    var ul3=makeEl("ul","path-list");
+    d.target_files.forEach(function(f){var li3=makeEl("li");appendPath(li3,String(f));ul3.appendChild(li3);});
+    body.appendChild(ul3);
+  }
+  if(Array.isArray(d.covers)&&d.covers.length){
+    sectionTitle(body,tr("ev_covers"));
+    body.appendChild(makeEl("p","legend-text",tr("covers_legend")));
+    body.appendChild(makeEl("p","mono",d.covers.join(", ")));
+  }
+  byIdEl("evidenceDrawer").open=evidenceOpen;
+}
+
+/* choice render */
+function otherButton(otherId){
+  if(decisionById[otherId]){
+    var b=makeEl("button","link-btn",otherId+" · "+(decisionById[otherId].title||otherId));
+    b.type="button";
+    b.addEventListener("click",function(){goToDecision(otherId,{closeDrawer:true});});
+    return b;
+  }
+  var t=trailById[otherId];
+  return makeEl("span",null,otherId+(t?(": "+(t.title||"")):""));
+}
+function renderChoice(opts){
+  opts=opts||{};
+  var d=decisionById[currentId];
+  if(!d)return;
+  var entry=state[currentId];
+  var list=byIdEl("optionsList");list.textContent="";
+  (d.options||[]).forEach(function(opt,idx){
+    var num=idx+1;
+    var row=makeEl("label","option-row"+(entry.option===opt.id?" selected":""));
+    var input=document.createElement("input");
+    input.type="radio";input.className="option-input";input.name="choice";input.value=opt.id;input.checked=(entry.option===opt.id);
+    input.dataset.optionId=opt.id;input.dataset.index=String(idx);
+    var keyId="opt-key-"+idx;var labelId="opt-label-"+idx;
+    var recId=opt.recommended?("opt-rec-"+idx):null;
+    var consId=opt.consequence?("opt-cons-"+idx):null;
+    input.setAttribute("aria-labelledby",keyId+" "+labelId);
+    var described=[];if(recId)described.push(recId);if(consId)described.push(consId);
+    if(described.length)input.setAttribute("aria-describedby",described.join(" "));
+    input.addEventListener("click",function(){
+      if(state[currentId]&&state[currentId].option===opt.id){
+        input.checked=false;
+        clearCurrentChoice();
+      }
+    });
+    input.addEventListener("change",function(){
+      if(input.checked)chooseOption(opt.id);
+    });
+    row.appendChild(input);
+    var key=makeEl("span","option-key",String(num));key.setAttribute("aria-hidden","true");key.id=keyId;
+    row.appendChild(key);
+    var body=makeEl("span","option-body");
+    if(opt.recommended){var recEl=makeEl("span","rec-tag",tr("recommended"));recEl.id=recId;body.appendChild(recEl);}
+    var labelEl=makeEl("span","option-label",opt.label||"");labelEl.id=labelId;body.appendChild(labelEl);
+    if(opt.consequence){var consEl=makeEl("span","option-cons",opt.consequence);consEl.id=consId;body.appendChild(consEl);}
+    row.appendChild(body);
+    list.appendChild(row);
+  });
+  var stateLine="";
+  if(entry.option){
+    var selOpt=optionOf(d,entry.option);
+    var selNum=optionNumber(d,entry.option);
+    stateLine=selOpt?tr("choice_prefix",{n:selNum,label:selOpt.label}):mapWord("statuses",entry.status,entry.status);
+  }else{
+    stateLine=mapWord("statuses",entry.status,entry.status);
+  }
+  var cs=byIdEl("choiceState");cs.textContent=stateLine;cs.title=stateLine;
+  var nextBtn=byIdEl("nextBtn");if(nextBtn)nextBtn.classList.add("btn-primary");
+  var note=byIdEl("noteInput");
+  if(opts.forceNote||note.dataset.forId!==currentId){note.value=entry.note||"";note.dataset.forId=currentId;}
+  renderAlerts(d);
+  updateHint();
+  if(opts.focusOption){
+    var radios=list.querySelectorAll('input[type="radio"]');
+    var target=null;
+    radios.forEach(function(r){if(r.value===opts.focusOption)target=r;});
+    if(target){try{target.focus({preventScroll:true});}catch(e){target.focus();}}
+  }
+}
+function makeOpenButton(otherId){
+  if(decisionById[otherId]){
+    var b=makeEl("button","link-btn",tr("open_id",{id:otherId}));
+    b.type="button";
+    b.addEventListener("click",function(){goToDecision(otherId,{closeDrawer:true});});
+    return b;
+  }
+  var t=trailById[otherId];
+  return makeEl("span",null,otherId+(t?(": "+(t.title||"")):""));
+}
+function renderAlerts(){
+  var comp=computeInteractions();
+  var alertsBox=byIdEl("alertsBox");alertsBox.textContent="";
+  var linkedBox=byIdEl("linkedBox");linkedBox.textContent="";
+  var entries=comp.byDecision[currentId]||[];
+  entries.forEach(function(e){
+    if(e.type==="conflict"&&e.active)appendFooterAlert(alertsBox,tr("conflict_active")," is-conflict",e.message,e.otherId);
+  });
+  entries.forEach(function(e){
+    if(e.type==="dependency"){
+      var depObj=null;comp.dependencies.forEach(function(dep){if(dep.id===e.interactionId)depObj=dep;});
+      if(depObj){
+        var title=depObj.state==="unmet"?tr("dep_unmet"):tr("dep_open");
+        appendFooterAlert(alertsBox,title," alert-dep",e.message,e.otherId);
+      }
+    }
+  });
+  alertsBox.classList.toggle("is-compact",alertsBox.children.length>1);
+  alertsBox.scrollTop=0;
+  var linked=linkedIdsFor(currentId,comp);
+  if(linked.length){
+    linkedBox.appendChild(makeEl("h3",null,tr("linked_heading")));
+    var wrap=makeEl("div","linked-list");
+    linked.forEach(function(id){wrap.appendChild(otherButton(id));});
+    linkedBox.appendChild(wrap);
+  }
+}
+function appendFooterAlert(parent,title,extraClass,message,otherId){
+  var box=makeEl("div","alert footer-alert"+(extraClass||""));
+  box.appendChild(makeEl("p","alert-title",title));
+  box.appendChild(makeEl("p","alert-msg",message||""));
+  if((extraClass||"").indexOf("is-conflict")<0){
+    var more=makeEl("button","link-btn alert-more",tr("ver_mais"));more.type="button";
+    more.addEventListener("click",function(){
+      var expanded=box.classList.toggle("expanded");
+      more.textContent=expanded?tr("ver_menos"):tr("ver_mais");
+    });
+    box.appendChild(more);
+    box.appendChild(document.createTextNode(" "));
+  }
+  box.appendChild(makeOpenButton(otherId));
+  parent.appendChild(box);
+}
+
+/* undo and state changes */
+function pushUndo(){
+  undoStack.push(clone(state));
+  if(undoStack.length>50)undoStack.shift();
+}
+function afterStateChange(opts){
+  opts=opts||{};
+  if(counts().answered>0&&!hintStarted){hintStarted=true;}
+  save();
+  var comp=computeInteractions();
+  renderQueue(comp,false);
+  renderChoice({forceNote:!!opts.forceNote,focusOption:opts.focusOption});
+  renderReview(comp);
+}
+function chooseOption(optId){
+  var d=decisionById[currentId];var opt=optionOf(d,optId);if(!opt)return;
+  if(state[currentId].option===optId&&state[currentId].status!=="pending")return;
+  pushUndo();
+  state[currentId]={status:statusForAction(opt.action_type),option:optId,note:state[currentId].note||""};
+  afterStateChange({focusOption:optId});
+}
+function clearCurrentChoice(){
+  var e=state[currentId];
+  if(!e||(e.status==="pending"&&!e.option))return;
+  pushUndo();
+  state[currentId]={status:"pending",option:null,note:e.note||""};
+  afterStateChange({forceNote:true});
+  var radios=byIdEl("optionsList").querySelectorAll('input[type="radio"]');
+  if(radios.length)radios[0].focus({preventScroll:true});
+}
+function deferCurrent(){
+  var e=state[currentId];
+  if(!e||(e.status==="deferred"&&!e.option))return;
+  pushUndo();
+  state[currentId]={status:"deferred",option:null,note:e.note||""};
+  afterStateChange({forceNote:true});
+}
+function undoLast(){
+  if(!undoStack.length){showToast(tr("undo_none"));reviewMessage(tr("undo_none"));return;}
+  state=undoStack.pop();
+  decisions.forEach(function(d){if(!state[d.id])state[d.id]=blankEntry();});
+  afterStateChange({forceNote:true});
+  showToast(tr("undo_done"));
+}
+
+/* navigation */
+function setHash(id){
+  if(!id)return;
+  try{history.replaceState(null,"","#"+encodeURIComponent(id));}catch(e){try{location.hash=id;}catch(e2){}}
+}
+function goToDecision(id,opts){
+  opts=opts||{};
+  if(!decisionById[id])return;
+  var changed=id!==currentId;
+  currentId=id;
+  if(changed){evidenceOpen=false;noteUndoDoneFor=null;}
+  setView("decidir");
+  var reading=byIdEl("readingCol");var prevReading=reading?reading.scrollTop:0;
+  var choice=byIdEl("choiceScroll");var prevChoice=choice?choice.scrollTop:0;
+  setHash(id);
+  renderReading();
+  renderChoice({});
+  renderQueue(computeInteractions(),true);
+  if(!changed){
+    if(reading)reading.scrollTop=prevReading;
+    if(choice)choice.scrollTop=prevChoice;
+  }else{
+    if(reading)reading.scrollTop=0;
+    if(choice)choice.scrollTop=0;
+  }
+  save();
+  if(opts.closeDrawer){
+    var wasDrawerOpen=byIdEl("queue").classList.contains("is-open");
+    closeDrawer(false);
+    if(wasDrawerOpen){var dtEl=byIdEl("decisionTitle");if(dtEl){try{dtEl.focus({preventScroll:true});}catch(e){try{dtEl.focus();}catch(e2){}}}}
+  }
+}
+function stepDecision(dir){
+  var vis=visibleDecisions(computeInteractions());
+  if(!vis.length)return;
+  var idx=vis.findIndex(function(d){return d.id===currentId;});
+  var target=null;
+  if(idx>=0){
+    var ni=idx+dir;
+    if(ni<0||ni>=vis.length)return;
+    target=vis[ni].id;
+  }else{
+    target=dir>0?vis[0].id:vis[vis.length-1].id;
+  }
+  if(target)goToDecision(target,{closeDrawer:false});
+}
+
+/* views */
+function setView(name,opts){
+  opts=opts||{};
+  currentView=name;
+  byIdEl("view-decidir").hidden=name!=="decidir";
+  byIdEl("view-resolvido").hidden=name!=="resolvido";
+  byIdEl("view-revisar").hidden=name!=="revisar";
+  byIdEl("queueOpenBtn").hidden=name!=="decidir";
+  document.querySelectorAll(".tab").forEach(function(t){
+    if(t.dataset.view===name)t.setAttribute("aria-current","page");else t.removeAttribute("aria-current");
+  });
+  if(name==="revisar")renderReview();
+  if(name!=="decidir")closeDrawer(false);
+  if(opts.focusHeading){
+    var hid=name==="decidir"?"decisionTitle":(name==="resolvido"?"trailTitle":"reviewTitle");
+    var he=byIdEl(hid);
+    if(he){try{he.focus({preventScroll:true});}catch(e){try{he.focus();}catch(e2){}}}
+  }
+}
+
+/* trail render */
+function isTrailState(t,kind){
+  var s=String(t.state||"").toLowerCase();
+  if(kind==="applied")return s==="applied"||s==="aplicado";
+  if(kind==="decided")return s==="decided"||s==="decidido";
+  return false;
+}
+function renderTrail(){
+  var wrap=byIdEl("trailGroups");wrap.textContent="";
+  [["applied",tr("trail_applied")],["decided",tr("trail_decided")]].forEach(function(pair){
+    var items=trailItems.filter(function(t){return isTrailState(t,pair[0]);});
+    if(!items.length)return;
+    var sec=makeEl("section","trail-group");
+    sec.appendChild(makeEl("h2","sec-heading",pair[1]+" · "+items.length));
+    items.forEach(function(t){
+      var art=makeEl("article","trail-item");
+      art.appendChild(makeEl("p","trail-meta",t.id+(t.date?(" · "+t.date):"")));
+      var trailH=makeEl("h3",null,t.title||"");if(!t.title)trailH.hidden=true;art.appendChild(trailH);
+      if(t.text)art.appendChild(makeEl("p",null,t.text));
+      if(Array.isArray(t.files)&&t.files.length){
+        var fp=makeEl("p","trail-files");
+        t.files.forEach(function(f,i){if(i>0)fp.appendChild(document.createTextNode(" · "));appendPath(fp,String(f));});
+        art.appendChild(fp);
+      }
+      sec.appendChild(art);
+    });
+    wrap.appendChild(sec);
+  });
+}
+
+/* review render */
+function makeGoButton(id,labelText){
+  var b=makeEl("button","link-btn",labelText||id);b.type="button";
+  b.addEventListener("click",function(){goToDecision(id,{closeDrawer:true});});
+  return b;
+}
+function choicePhraseFor(sideId,optId){
+  var dec=decisionById[sideId];
+  if(!dec){var t=trailById[sideId];return t?(t.title||sideId):sideId;}
+  var title=dec.title||sideId;
+  var useOpt=optId||(state[sideId]?state[sideId].option:null);
+  if(useOpt){
+    var opt=optionOf(dec,useOpt);
+    if(opt)return tr("side_choice",{title:title,n:optionNumber(dec,useOpt),label:opt.label});
+  }
+  var entry=state[sideId];
+  if(entry&&entry.status==="pending")return tr("side_pending",{title:title});
+  if(entry&&entry.status==="deferred")return tr("side_deferred",{title:title});
+  return tr("side_status",{title:title,status:entry?mapWord("statuses",entry.status,entry.status):mapWord("statuses","pending")});
+}
+function makeSideLine(sideId,optId){
+  var wrap=makeEl("div","review-side");
+  if(decisionById[sideId])wrap.appendChild(makeGoButton(sideId,choicePhraseFor(sideId,optId)));
+  else wrap.appendChild(makeEl("span",null,choicePhraseFor(sideId,optId)));
+  return wrap;
+}
+function renderReview(comp){
+  comp=comp||computeInteractions();
+  var c=counts();
+  var countsRow=byIdEl("countsRow");countsRow.textContent="";
+  [
+    ["count_approved_1","count_approved_n",c.approved],
+    ["count_deferred_1","count_deferred_n",c.deferred],
+    ["count_rejected_1","count_rejected_n",c.rejected],
+    ["count_pending_1","count_pending_n",c.pending],
+    ["count_conflict_1","count_conflict_n",comp.conflicts.length],
+    ["count_dep_1","count_dep_n",comp.dependencies.length]
+  ].forEach(function(pair){
+    var item=makeEl("span","count-item");
+    item.appendChild(makeEl("strong",null,String(pair[2])));
+    item.appendChild(makeEl("span",null,pair[2]===1?tr(pair[0]):tr(pair[1])));
+    countsRow.appendChild(item);
+  });
+  var p0=decisions.filter(function(d){return d.priority==="P0"&&state[d.id].status==="pending";});
+  var warn=byIdEl("p0Warning");warn.textContent="";
+  if(p0.length){
+    warn.hidden=false;
+    warn.appendChild(makeEl("h2",null,tr("p0_warning",{n:p0.length})));
+    var ul=makeEl("ul","plain-list review-list");
+    p0.forEach(function(d){
+      var li=makeEl("li");
+      li.appendChild(makeGoButton(d.id,d.id+" · "+d.title));
+      ul.appendChild(li);
+    });
+    warn.appendChild(ul);
+  }else{warn.hidden=true;}
+  var confBox=byIdEl("conflictListReview");confBox.textContent="";
+  if(comp.conflicts.length){
+    var ulc=makeEl("ul","review-list");
+    comp.conflicts.forEach(function(cf){
+      var li=makeEl("li");
+      li.appendChild(makeEl("span","review-main",cf.message||""));
+      li.appendChild(makeSideLine(cf.a,cf.aOption));
+      li.appendChild(makeSideLine(cf.b,cf.bOption));
+      ulc.appendChild(li);
+    });
+    confBox.appendChild(ulc);
+  }else{confBox.appendChild(makeEl("p",null,tr("conflicts_none")));}
+  var depBox=byIdEl("depListReview");depBox.textContent="";
+  if(comp.dependencies.length){
+    var uld=makeEl("ul","review-list");
+    comp.dependencies.forEach(function(dep){
+      var li=makeEl("li");
+      li.appendChild(makeEl("span","review-main",dep.message||""));
+      li.appendChild(makeSideLine(dep.source,dep.sourceOption));
+      li.appendChild(makeSideLine(dep.needs,null));
+      uld.appendChild(li);
+    });
+    depBox.appendChild(uld);
+  }else{depBox.appendChild(makeEl("p",null,tr("deps_none")));}
+  byIdEl("reviewTableTitle").textContent=tr("review_table_title",{n:decisions.length});
+  var only=byIdEl("onlyUnanswered").checked;
+  var body=byIdEl("reviewBody");body.textContent="";
+  decisions.forEach(function(d){
+    var entry=state[d.id];
+    if(only&&entry.status!=="pending")return;
+    var trEl=makeEl("tr");
+    var td1=makeEl("td");td1.setAttribute("data-label",tr("th_rev_dec"));
+    td1.appendChild(makeGoButton(d.id,d.id));
+    td1.appendChild(makeEl("br"));
+    td1.appendChild(makeEl("span",null,d.title||""));
+    var opt=optionOf(d,entry.option);
+    var td2=makeEl("td");td2.setAttribute("data-label",tr("th_rev_choice"));
+    var stWord=mapWord("statuses",entry.status,entry.status);
+    if(opt){var optNum=optionNumber(d,opt.id);td2.textContent=optNum+". "+opt.label+" ("+stWord+")";}
+    else td2.textContent=stWord;
+    var td3=makeEl("td");td3.setAttribute("data-label",tr("th_rev_note"));
+    td3.textContent=entry.note?entry.note:tr("no_note");
+    trEl.appendChild(td1);trEl.appendChild(td2);trEl.appendChild(td3);
+    body.appendChild(trEl);
+  });
+}
+
+/* export */
+function applicationOrder(){
+  var approvedSet={};
+  decisions.forEach(function(d){if(state[d.id].status==="approved")approvedSet[d.id]=true;});
+  var deps={};
+  interactionsRaw.forEach(function(it){
+    if(isDepType(it.type)&&it.source&&it.needs&&approvedSet[it.source.id]&&approvedSet[it.needs.id]&&it.source.id!==it.needs.id){
+      if(!deps[it.source.id])deps[it.source.id]=[];
+      if(deps[it.source.id].indexOf(it.needs.id)<0)deps[it.source.id].push(it.needs.id);
+    }
+  });
+  var remaining=decisions.filter(function(d){return approvedSet[d.id];});
+  var emitted={};var out=[];
+  function rank(a,b){
+    var pa=PRIORITY_ORDER.indexOf(a.priority);if(pa<0)pa=99;
+    var pb=PRIORITY_ORDER.indexOf(b.priority);if(pb<0)pb=99;
+    if(pa!==pb)return pa-pb;
+    return (decisionIndex[a.id]||0)-(decisionIndex[b.id]||0);
+  }
+  while(remaining.length){
+    var ready=remaining.filter(function(d){var ds=deps[d.id]||[];for(var i=0;i<ds.length;i++){if(!emitted[ds[i]])return false;}return true;});
+    var pool=ready.length?ready:remaining;
+    pool=pool.slice().sort(rank);
+    var pick=pool[0];
+    out.push(pick.id);emitted[pick.id]=true;
+    remaining=remaining.filter(function(d){return d.id!==pick.id;});
+  }
+  return out;
+}
+function buildExportObject(){
+  var comp=computeInteractions();
+  var c=counts();
+  var p0pending=decisions.filter(function(d){return d.priority==="P0"&&state[d.id].status==="pending";}).map(function(d){return d.id;});
+  var expConflicts=comp.conflicts.map(function(x){return {id:x.id,decisions:x.decisions.slice(),message:x.message};});
+  var expDeps=comp.dependencies.map(function(x){return {id:x.id,decisions:x.decisions.slice(),message:x.message,state:x.state};});
+  var decs=decisions.map(function(d){
+    var entry=state[d.id];var opt=optionOf(d,entry.option);
+    var depends=[];var conflictsWith=[];
+    interactionsRaw.forEach(function(it){
+      if(isDepType(it.type)&&it.source&&it.needs&&it.source.id===d.id)depends.push(it.needs.id);
+      if(isConflictType(it.type)&&it.a&&it.b){
+        if(it.a.id===d.id)conflictsWith.push(it.b.id);
+        else if(it.b.id===d.id)conflictsWith.push(it.a.id);
+      }
+    });
+    return {
+      id:d.id,title:d.title||"",scope:d.scope,priority:d.priority,status:entry.status,
+      selected_option_id:entry.option||null,selected_option_number:opt?optionNumber(d,opt.id):null,selected_option_label:opt?opt.label:"",action_type:opt?opt.action_type:"",
+      target_files:Array.isArray(d.target_files)?d.target_files.slice():[],depends_on:depends,conflicts_with:conflictsWith,
+      note:entry.note||"",apply_hint:opt?(opt.apply_hint||""):""
+    };
+  });
+  var already=trailItems.filter(function(t){return isTrailState(t,"decided");}).map(function(t){
+    return {id:t.id,title:t.title||"",text:t.text||"",files:Array.isArray(t.files)?t.files.slice():[]};
+  });
+  return {
+    schema_version:"1.0",
+    exported_at:formatDateTime(new Date()),
+    project:projectName,
+    source_catalog_version:catalog.schema_version||"1.0",
+    apply_instruction:tr("apply_instruction"),
+    apply_order:applicationOrder(),
+    summary:{total:c.total,approved:c.approved,deferred:c.deferred,rejected:c.rejected,pending:c.pending,p0_pending:p0pending,active_conflicts:expConflicts,open_dependencies:expDeps},
+    decisions:decs,
+    already_decided_pending:already
+  };
+}
+function buildChatMessage(){
+  var comp=computeInteractions();
+  var lines=[];
+  lines.push(tr("chat_intro",{project:projectName}));
+  lines.push(tr("chat_read",{file:exportFilename}));
+  lines.push("");
+  var orderedIds=applicationOrder();
+  var approved=orderedIds.map(function(id){return decisionById[id];});
+  if(approved.length){
+    lines.push(tr("chat_approved"));
+    approved.forEach(function(d){
+      var entry=state[d.id];var opt=optionOf(d,entry.option);
+      lines.push("- "+d.id+" · "+d.title+": "+(opt?("#"+optionNumber(d,opt.id)+". "+opt.label):""));
+      if(entry.note)lines.push(tr("chat_note",{note:entry.note}));
+    });
+  }else{
+    lines.push(tr("chat_approved_none"));
+  }
+  lines.push("");
+  if(comp.dependencies.length){
+    lines.push(tr("chat_deps"));
+    comp.dependencies.forEach(function(dep){
+      var sd=decisionById[dep.source];
+      lines.push("- "+dep.source+" · "+(sd?sd.title:dep.source)+": "+dep.message+" "+tr("chat_ask_first"));
+    });
+    lines.push("");
+  }
+  var alreadyItems=trailItems.filter(function(t){return isTrailState(t,"decided");});
+  if(alreadyItems.length){
+    lines.push(tr("chat_already"));
+    alreadyItems.forEach(function(t){lines.push("- "+t.id+" · "+(t.title||"")+": "+(t.text||""));});
+    lines.push("");
+  }
+  var deferred=decisions.filter(function(d){return state[d.id].status==="deferred";});
+  lines.push(tr("chat_deferred",{list:deferred.length?deferred.map(function(d){return d.id;}).join(", "):tr("chat_none")}));
+  deferred.forEach(function(d){var note=state[d.id].note;if(note)lines.push("- "+d.id+" · "+d.title+" · "+note);});
+  lines.push("");
+  if(comp.conflicts.length){
+    lines.push(tr("chat_conflicts"));
+    comp.conflicts.forEach(function(cf){lines.push("- "+cf.id+" ("+cf.decisions.join(" / ")+"): "+cf.message);});
+  }else{
+    lines.push(tr("chat_conflicts_none"));
+  }
+  lines.push("");
+  lines.push(tr("chat_outro"));
+  return lines.join("\n");
+}
+function answeredCount(){return counts().answered;}
+function warnIfNone(){
+  if(answeredCount()===0){reviewMessage(tr("none_answered"));showToast(tr("none_answered"));return true;}
+  return false;
+}
+function downloadJSON(){
+  var text=JSON.stringify(buildExportObject(),null,2);
+  var blob=new Blob([text],{type:"application/json"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");a.href=url;a.download=exportFilename;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function openCopyDialog(text){
+  var ta=byIdEl("copyFallback");ta.value=text;
+  var dlg=byIdEl("copyDialog");
+  if(!dlg.open)dlg.showModal();
+  ta.focus({preventScroll:true});ta.select();
+}
+function copyText(text,successMsg){
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.top="0";ta.style.left="0";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.focus({preventScroll:true});ta.select();
+    var ok=false;
+    try{ok=document.execCommand("copy");}catch(e){ok=false;}
+    document.body.removeChild(ta);
+    if(ok){if(successMsg){reviewMessage(successMsg);showToast(successMsg);}return Promise.resolve(true);}
+    openCopyDialog(text);return Promise.resolve(false);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){
+      if(successMsg){reviewMessage(successMsg);showToast(successMsg);}
+      return true;
+    }).catch(function(){return fallback();});
+  }
+  return fallback();
+}
+
+/* import */
+function importError(text){
+  reviewMessage(text);
+  byIdEl("reviewMsg").scrollIntoView({block:"nearest"});
+  showToast(tr("import_bad_toast"));
+}
+function handleImportFile(file){
+  if(!file)return;
+  file.text().then(function(text){
+    var data;
+    try{data=JSON.parse(text);}catch(e){importError(tr("import_invalid"));return;}
+    if(!data||data.schema_version!=="1.0"){importError(tr("import_version"));return;}
+    if(!Array.isArray(data.decisions)){importError(tr("import_no_list"));return;}
+    var loaded=0;var skipped=[];var pushed=false;
+    data.decisions.forEach(function(entry){
+      if(!entry||typeof entry.id!=="string"){skipped.push(tr("import_no_id"));return;}
+      var dec=decisionById[entry.id];
+      if(!dec){skipped.push(entry.id+": "+tr("import_unknown_id"));return;}
+      var optId=(entry.selected_option_id===undefined?null:entry.selected_option_id);
+      if(!optId&&typeof entry.selected_option_number==="number"&&dec.options[entry.selected_option_number-1])optId=dec.options[entry.selected_option_number-1].id;
+      if(optId!==null&&!optionOf(dec,optId)){skipped.push(entry.id+": "+tr("import_unknown_opt"));return;}
+      var status=entry.status;
+      if(["pending","approved","deferred","rejected"].indexOf(status)<0){
+        status=optId?statusForAction(optionOf(dec,optId).action_type):"pending";
+      }
+      if(!pushed){pushUndo();pushed=true;}
+      state[entry.id]={status:status,option:optId,note:typeof entry.note==="string"?entry.note:""};
+      loaded++;
+    });
+    if(pushed)afterStateChange({forceNote:true});
+    var msg=tr("import_loaded",{n:loaded,item:plural(loaded,tr("decision_one"),tr("decision_many"))});
+    if(skipped.length)msg+=tr("import_skipped",{list:skipped.join("; ")});
+    reviewMessage(msg);showToast(msg);
+  }).catch(function(){
+    importError(tr("import_read_err"));
+  });
+}
+
+/* drawer */
+function drawerBackgroundEls(){
+  var els=[];
+  var tb=document.querySelector(".topbar");if(tb)els.push(tb);
+  var rail=byIdEl("readoutRail");if(rail)els.push(rail);
+  var wm=document.querySelector(".work-main");if(wm)els.push(wm);
+  var mb=byIdEl("mobileBar");if(mb)els.push(mb);
+  return els;
+}
+function setDrawerInert(on){
+  drawerBackgroundEls().forEach(function(el){
+    if(on)el.setAttribute("inert","");else el.removeAttribute("inert");
+  });
+}
+function openDrawer(){
+  if(window.innerWidth>900)return;
+  var q=byIdEl("queue");if(!q)return;
+  q.classList.add("is-open");
+  byIdEl("drawerBackdrop").hidden=false;
+  q.setAttribute("role","dialog");
+  q.setAttribute("aria-modal","true");
+  q.setAttribute("aria-labelledby","drawerTitle");
+  var trig=byIdEl("queueOpenBtn");if(trig)trig.setAttribute("aria-expanded","true");
+  setDrawerInert(true);
+  var c=byIdEl("closeDrawerBtn");if(c){try{c.focus({preventScroll:true});}catch(e){c.focus();}}
+}
+function closeDrawer(restoreFocus){
+  var q=byIdEl("queue");if(!q)return;
+  var wasOpen=q.classList.contains("is-open");
+  q.classList.remove("is-open");
+  var b=byIdEl("drawerBackdrop");if(b)b.hidden=true;
+  q.removeAttribute("role");q.removeAttribute("aria-modal");q.removeAttribute("aria-labelledby");
+  var trig=byIdEl("queueOpenBtn");if(trig)trig.setAttribute("aria-expanded","false");
+  setDrawerInert(false);
+  if(wasOpen&&restoreFocus&&window.innerWidth<=900){
+    var qob=byIdEl("queueOpenBtn");
+    if(qob){try{qob.focus({preventScroll:true});}catch(e){qob.focus();}}
+  }
+}
+
+/* theme and language */
+function setTheme(theme,announce){
+  document.documentElement.setAttribute("data-theme",theme);
+  var tb=byIdEl("themeBtn");
+  var label=theme==="dark"?tr("theme_dark_label"):tr("theme_light_label");
+  tb.setAttribute("title",label);tb.setAttribute("aria-label",label);
+  tb.setAttribute("aria-pressed",theme==="dark"?"true":"false");
+  if(announce)showToast(theme==="dark"?tr("theme_toast_dark"):tr("theme_toast_light"));
+}
+function toggleTheme(){
+  savedTheme=effectiveTheme()==="dark"?"light":"dark";
+  setTheme(savedTheme,true);
+  save();
+}
+function toggleLanguage(){
+  uiLang=(uiLang==="en")?"pt-BR":"en";
+  applyLanguageUI();
+  var comp=computeInteractions();
+  renderTrail();
+  renderQueue(comp,false);
+  renderReading();
+  renderChoice({});
+  renderReview(comp);
+  showToast(tr("lang_toast"));
+  save();
+}
+
+/* footer clearance */
+function updateFooterHeight(){
+  var f=byIdEl("choiceFooter");if(!f)return;
+  var h=f.getBoundingClientRect().height;
+  if(h>0)document.documentElement.style.setProperty("--wb-footer-h",h+"px");
+}
+function observeFooterHeight(){
+  updateFooterHeight();
+  var f=byIdEl("choiceFooter");if(!f)return;
+  if(typeof ResizeObserver!=="undefined"){
+    new ResizeObserver(function(){updateFooterHeight();}).observe(f);
+  }
+  window.addEventListener("resize",updateFooterHeight);
+}
+
+/* wire events */
+function wire(){
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.addEventListener("click",function(){setView(t.dataset.view,{focusHeading:true});});
+  });
+  byIdEl("langBtn").addEventListener("click",toggleLanguage);
+  byIdEl("themeBtn").addEventListener("click",toggleTheme);
+  byIdEl("shortcutsBtn").addEventListener("click",function(){
+    var d=byIdEl("shortcutsDialog");if(!d.open)d.showModal();
+  });
+  byIdEl("shortcutsCloseBtn").addEventListener("click",function(){byIdEl("shortcutsDialog").close();});
+  var skt=byIdEl("singleKeyToggle");
+  if(skt)skt.addEventListener("change",function(ev){singleKeyShortcuts=!!ev.target.checked;save();});
+  byIdEl("copyDialogCloseBtn").addEventListener("click",function(){byIdEl("copyDialog").close();});
+  byIdEl("searchInput").addEventListener("input",function(){renderQueue(computeInteractions(),false);});
+  byIdEl("filtersToggle").addEventListener("click",function(){
+    var panel=byIdEl("filtersPanel");var open=panel.hidden;
+    panel.hidden=!open;this.setAttribute("aria-expanded",String(open));
+  });
+  byIdEl("orderBtn").addEventListener("click",function(){setQueueOrder(queueOrder==="priority"?"category":"priority",true);});
+  byIdEl("hintCloseBtn").addEventListener("click",function(){hintDismissed=true;hintStarted=true;save();updateHint();});
+  ["filterStatus","filterPriority","filterScope"].forEach(function(id){
+    byIdEl(id).addEventListener("change",function(){renderQueue(computeInteractions(),false);});
+  });
+  function clearAllFilters(focusSearch){
+    byIdEl("searchInput").value="";byIdEl("filterStatus").value="";byIdEl("filterPriority").value="";byIdEl("filterScope").value="";
+    updateFilterCount();
+    renderQueue(computeInteractions(),false);
+    if(focusSearch){try{byIdEl("searchInput").focus({preventScroll:true});}catch(e){byIdEl("searchInput").focus();}}
+  }
+  byIdEl("clearFiltersBtn").addEventListener("click",function(){clearAllFilters(true);});
+  byIdEl("clearFiltersEmptyBtn").addEventListener("click",function(){clearAllFilters(true);});
+  byIdEl("deferBtn").addEventListener("click",deferCurrent);
+  byIdEl("clearBtn").addEventListener("click",clearCurrentChoice);
+  byIdEl("prevBtn").addEventListener("click",function(){stepDecision(-1);});
+  byIdEl("nextBtn").addEventListener("click",function(){stepDecision(1);});
+  byIdEl("prevBtnMobile").addEventListener("click",function(){stepDecision(-1);});
+  byIdEl("nextBtnMobile").addEventListener("click",function(){stepDecision(1);});
+  byIdEl("queueOpenBtn").addEventListener("click",openDrawer);
+  byIdEl("closeDrawerBtn").addEventListener("click",function(){closeDrawer(true);});
+  byIdEl("drawerBackdrop").addEventListener("click",function(){closeDrawer(true);});
+  window.addEventListener("resize",function(){
+    if(window.innerWidth>900&&byIdEl("queue").classList.contains("is-open"))closeDrawer(false);
+  });
+  byIdEl("evidenceDrawer").addEventListener("toggle",function(ev){evidenceOpen=ev.target.open;});
+  var note=byIdEl("noteInput");
+  note.addEventListener("focus",function(){note.dataset.forId=currentId;});
+  note.addEventListener("input",function(){
+    if(!currentId||!state[currentId])return;
+    if(noteUndoDoneFor!==currentId){pushUndo();noteUndoDoneFor=currentId;}
+    state[currentId].note=note.value;
+    save();
+  });
+  note.addEventListener("blur",function(){noteUndoDoneFor=null;});
+  byIdEl("onlyUnanswered").addEventListener("change",function(){renderReview();});
+  byIdEl("downloadBtn").addEventListener("click",function(){
+    var none=warnIfNone();
+    downloadJSON();
+    if(!none){reviewMessage(tr("downloaded",{file:exportFilename}));showToast(tr("downloaded_toast"));}
+  });
+  byIdEl("copyJsonBtn").addEventListener("click",function(){var none=warnIfNone();copyText(JSON.stringify(buildExportObject(),null,2),none?null:tr("json_copied"));});
+  byIdEl("copyChatBtn").addEventListener("click",function(){var none=warnIfNone();copyText(buildChatMessage(),none?null:tr("chat_copied"));});
+  byIdEl("importBtn").addEventListener("click",function(){byIdEl("importFile").click();});
+  byIdEl("importFile").addEventListener("change",function(ev){
+    var f=ev.target.files&&ev.target.files[0];
+    handleImportFile(f);
+    ev.target.value="";
+  });
+  byIdEl("reviewUndoBtn").addEventListener("click",undoLast);
+  byIdEl("resetBtn").addEventListener("click",function(){
+    byIdEl("resetConfirm").hidden=false;byIdEl("resetCancelBtn").focus({preventScroll:true});
+  });
+  byIdEl("resetCancelBtn").addEventListener("click",function(){byIdEl("resetConfirm").hidden=true;byIdEl("resetBtn").focus({preventScroll:true});});
+  byIdEl("resetConfirmBtn").addEventListener("click",function(){
+    pushUndo();
+    decisions.forEach(function(d){state[d.id]=blankEntry();});
+    byIdEl("resetConfirm").hidden=true;
+    afterStateChange({forceNote:true});
+    reviewMessage(tr("reset_done"));
+  });
+  byIdEl("bulkBtn").addEventListener("click",function(){
+    var n=decisions.filter(function(d){return (d.priority==="P2"||d.priority==="P3")&&state[d.id].status==="pending"&&(d.options||[]).some(function(o){return o.recommended;});}).length;
+    byIdEl("bulkConfirmText").textContent=tr("bulk_confirm",{n:n,item:plural(n,tr("decision_one"),tr("decision_many"))});
+    byIdEl("bulkConfirm").hidden=false;byIdEl("bulkCancelBtn").focus({preventScroll:true});
+  });
+  byIdEl("bulkCancelBtn").addEventListener("click",function(){byIdEl("bulkConfirm").hidden=true;byIdEl("bulkBtn").focus({preventScroll:true});});
+  byIdEl("bulkConfirmBtn").addEventListener("click",function(){
+    var targets=decisions.filter(function(d){return (d.priority==="P2"||d.priority==="P3")&&state[d.id].status==="pending"&&(d.options||[]).some(function(o){return o.recommended;});});
+    if(targets.length){
+      pushUndo();
+      targets.forEach(function(d){
+        var rec=null;(d.options||[]).forEach(function(o){if(o.recommended)rec=o;});
+        if(rec)state[d.id]={status:statusForAction(rec.action_type),option:rec.id,note:state[d.id].note||""};
+      });
+      afterStateChange({});
+    }
+    byIdEl("bulkConfirm").hidden=true;
+    reviewMessage(tr("bulk_done",{n:targets.length,item:plural(targets.length,tr("accepted_one"),tr("accepted_many"))}));
+  });
+
+  document.addEventListener("keydown",function(ev){
+    var target=ev.target;
+    var tag=target&&target.tagName?target.tagName:"";
+    var isSelect=tag==="SELECT";
+    var isRadio=tag==="INPUT"&&target.type==="radio";
+    var isTextField=tag==="TEXTAREA"||(tag==="INPUT"&&target.type!=="radio"&&target.type!=="checkbox");
+    var isEditable=!!(target&&target.isContentEditable);
+    var key=ev.key||"";
+    if(key==="Tab"){
+      var qEl=byIdEl("queue");
+      if(qEl&&qEl.classList.contains("is-open")&&window.innerWidth<=900){
+        var focusables=Array.prototype.slice.call(qEl.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')).filter(function(el){return el.getClientRects&&el.getClientRects().length;});
+        if(focusables.length){
+          var first=focusables[0];var last=focusables[focusables.length-1];
+          if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus({preventScroll:true});return;}
+          if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus({preventScroll:true});return;}
+          if(!qEl.contains(document.activeElement)){ev.preventDefault();first.focus({preventScroll:true});return;}
+        }else{ev.preventDefault();}
+        return;
+      }
+    }
+    if(key==="Escape"){
+      var q=byIdEl("queue");
+      if(q&&q.classList.contains("is-open")){closeDrawer(true);ev.preventDefault();return;}
+      if(isTextField||isSelect||isEditable){target.blur();ev.preventDefault();return;}
+      return;
+    }
+    if((ev.ctrlKey||ev.metaKey)&&key.toLowerCase()==="z"){
+      if(isTextField)return;
+      ev.preventDefault();undoLast();return;
+    }
+    if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    if(isTextField||isSelect||isEditable)return;
+    var dlgOpen=byIdEl("shortcutsDialog").open||byIdEl("copyDialog").open;
+    if(dlgOpen)return;
+    var k=key.toLowerCase();
+    if(key==="?"){ev.preventDefault();var d=byIdEl("shortcutsDialog");if(!d.open)d.showModal();return;}
+    if(!singleKeyShortcuts)return;
+    if(key==="/"){ev.preventDefault();setView("decidir");byIdEl("searchInput").focus({preventScroll:true});return;}
+    var arrowInteractive=isRadio||tag==="BUTTON"||tag==="A"||tag==="SELECT"||!!(target&&target.closest&&target.closest("button,a,input,textarea,select,[contenteditable]"));
+    if(k==="j"||(key==="ArrowDown"&&!arrowInteractive)){ev.preventDefault();stepDecision(1);return;}
+    if(k==="k"||(key==="ArrowUp"&&!arrowInteractive)){ev.preventDefault();stepDecision(-1);return;}
+    if(k>="1"&&k<="9"){
+      var d2=decisionById[currentId];if(!d2)return;
+      var idx=parseInt(k,10)-1;var opt=(d2.options||[])[idx];if(!opt)return;
+      if(state[currentId].option===opt.id){clearCurrentChoice();}
+      else{chooseOption(opt.id);}
+      return;
+    }
+    if(k==="n"){ev.preventDefault();setView("decidir");byIdEl("noteInput").focus({preventScroll:true});return;}
+    if(k==="s"){deferCurrent();return;}
+    if(k==="e"){setView("revisar",{focusHeading:true});return;}
+    if(k==="d"){setView("decidir",{focusHeading:true});return;}
+    if(k==="o"){setQueueOrder(queueOrder==="priority"?"category":"priority",true);return;}
+    if(k==="t"){toggleTheme();return;}
+    if(k==="u"){undoLast();return;}
+  });
+
+  if(darkQuery&&darkQuery.addEventListener)darkQuery.addEventListener("change",function(){if(!savedTheme)setTheme(effectiveTheme(),false);});
+  window.addEventListener("hashchange",function(){
+    var id=decodeHash();
+    if(id&&decisionById[id]&&id!==currentId)goToDecision(id,{closeDrawer:false});
+  });
+}
+function decodeHash(){
+  var h=window.location.hash.replace(/^#/,"");
+  if(!h)return null;
+  try{h=decodeURIComponent(h);}catch(e){}
+  return h;
+}
+
+/* init */
+restore();
+var hashId=decodeHash();
+if(hashId&&decisionById[hashId])currentId=hashId;
+if(restoredSavedAt&&storageOK){
+  var rd=new Date(restoredSavedAt);
+  if(!isNaN(rd.getTime())){lastSavedTimeStr=formatTime(rd);}
+}
+applyLanguageUI();
+observeFooterHeight();
+wire();
+renderTrail();
+renderQueue(computeInteractions(),false);
+renderReading();
+renderChoice({});
+renderReview();
+setView("decidir");
+setHash(currentId);
+
+var wb={};
+Object.defineProperty(wb,"state",{enumerable:true,get:function(){return clone(state);}});
+wb.exportJSON=function(){return buildExportObject();};
+wb.exportJSONString=function(){return JSON.stringify(buildExportObject(),null,2);};
+wb.chatMessage=function(){return buildChatMessage();};
+wb.interactions=function(){var c=computeInteractions();return {active_conflicts:c.active_conflicts,open_dependencies:c.open_dependencies,conflicts:c.conflicts,dependencies:c.dependencies};};
+wb.queueOrder=function(){return queueOrder;};
+wb.applyOrder=function(){return applicationOrder();};
+wb.language=function(){return uiLang;};
+Object.freeze(wb);
+window.WORKBENCH=wb;
+})();
+</script>
+</body>
+</html>

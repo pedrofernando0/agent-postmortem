@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0",
+  "project_name": "my-project",
+  "output_lang": "en",
+  "privacy_tier": "local_only",
+  "date_format": "YYYY-MM-DD",
+  "clis": [
+    {
+      "id": "claude",
+      "enabled": true,
+      "label": "Claude Code",
+      "paths": [
+        "~/.claude/projects/**/*.jsonl"
+      ],
+      "format": "claude_jsonl",
+      "max_sessions": 50,
+      "min_bytes": 1024,
+      "include_regex": "",
+      "exclude_regex": ""
+    },
+    {
+      "id": "agy",
+      "enabled": true,
+      "label": "Antigravity (AGY)",
+      "paths": [
+        "~/.gemini/antigravity-cli/brain/**/*.jsonl",
+        "~/.gemini/antigravity/brain/**/*.jsonl"
+      ],
+      "format": "agy_jsonl",
+      "max_sessions": 50,
+      "min_bytes": 1024,
+      "include_regex": "",
+      "exclude_regex": ""
+    },
+    {
+      "id": "codex",
+      "enabled": false,
+      "label": "Codex CLI",
+      "paths": [
+        "~/.codex/sessions/**/*.jsonl"
+      ],
+      "format": "codex_jsonl",
+      "max_sessions": 50,
+      "min_bytes": 1024,
+      "include_regex": "",
+      "exclude_regex": ""
+    },
+    {
+      "id": "opencode",
+      "enabled": false,
+      "label": "OpenCode",
+      "paths": [
+        "~/.local/share/opencode/storage/session/**/*.json"
+      ],
+      "format": "opencode_json",
+      "max_sessions": 50,
+      "min_bytes": 1024,
+      "include_regex": "",
+      "exclude_regex": ""
+    },
+    {
+      "id": "markdown_logs",
+      "enabled": false,
+      "label": "Markdown logs",
+      "paths": [
+        "logs/**/*.md"
+      ],
+      "format": "markdown",
+      "max_sessions": 50,
+      "min_bytes": 256,
+      "include_regex": "",
+      "exclude_regex": ""
+    },
+    {
+      "id": "generic",
+      "enabled": false,
+      "label": "Generic JSONL",
+      "paths": [
+        "sessions/**/*.jsonl"
+      ],
+      "format": "generic_jsonl",
+      "max_sessions": 50,
+      "min_bytes": 1024,
+      "include_regex": "",
+      "exclude_regex": ""
+    }
+  ],
+  "rules_files": [
+    "CLAUDE.md",
+    "AGENTS.md",
+    "GEMINI.md",
+    ".cursorrules"
+  ],
+  "pain_points": [
+    "rule_ignored_by_agent",
+    "manual_labor_in_main",
+    "orchestration_or_delegation_failure",
+    "missing_verification_or_hallucination",
+    "repeated_user_reinforcement",
+    "automation_opportunity"
+  ],
+  "redaction": {
+    "api_keys": true,
+    "jwts": true,
+    "emails": true,
+    "cpf_br": true,
+    "ssn_us": true,
+    "phone_numbers": true,
+    "base64_images": true,
+    "home_paths": true
+  },
+  "chunking": {
+    "max_chars": 45000,
+    "max_result_normal": 650,
+    "max_result_error": 1800
+  },
+  "audit_backend": {
+    "mode": "manual_copy",
+    "model": "",
+    "notes": "Copy each brief to your preferred model, save the JSON answer, then run the validator."
+  },
+  "data_dir": "data",
+  "work_dir": "runs",
+  "custom_banned_patterns": [
+    "\\bsudo\\s+rm\\b",
+    "\\brm\\s+-rf\\s+/\\s*$",
+    "DROP\\s+TABLE"
+  ]
+}

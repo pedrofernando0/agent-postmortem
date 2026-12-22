@@ -1,0 +1,750 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "21/12/2026",
+  "meta": {
+    "project": "demo-acme-cli",
+    "ui_lang": "en",
+    "export_filename": "audit_decisions.json"
+  },
+  "source": {
+    "label": "Synthetic Demo Audit (Claude Code + AGY + Generic Markdown)",
+    "sessions": 3,
+    "findings_verified": 6,
+    "false_positives_rejected": 0
+  },
+  "categories": [
+    {
+      "id": "safety",
+      "label": "Safety & Guardrails"
+    },
+    {
+      "id": "orchestration",
+      "label": "Orchestration & Delegation"
+    },
+    {
+      "id": "reliability",
+      "label": "Reliability & Runtime"
+    },
+    {
+      "id": "verification",
+      "label": "Verification & Tests"
+    },
+    {
+      "id": "rules",
+      "label": "Rules & Style"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "SEC-01",
+      "title": "Scan outbound worker briefs for secrets before dispatch",
+      "summary": "Add a deterministic pre-flight regex scanner that blocks worker briefs containing API keys, bearer tokens, or .env values before spawning an external CLI.",
+      "category": "safety",
+      "priority": "P0",
+      "scope": "universal",
+      "effort": "Low (20 min)",
+      "reversibility": "high",
+      "why": "One pasted snippet from a local config file can leak credentials into an external worker log. Manual review misses keys buried inside multi-hundred-line context blocks.",
+      "mental_model": "Every worker dispatch passes through a small script that checks the brief text against token patterns and exits non-zero on a match. Think of it as a pre-commit hook, but for agent prompts.",
+      "observe": "Clean briefs dispatch immediately with zero added latency. Briefs matching a secret pattern stop before launch and print the offending line number without printing the secret itself.",
+      "axes": [
+        {
+          "axis": "security",
+          "effect": "better",
+          "now": "Secrets rely on manual reading before every worker launch.",
+          "after": "Automated regex scan stops known token formats before leaving disk."
+        },
+        {
+          "axis": "friction",
+          "effect": "same",
+          "now": "No automated check runs before dispatch.",
+          "after": "Adds under 20 ms per launch; false positives can be allowlisted by line hash."
+        }
+      ],
+      "evidence": {
+        "badge": "verified",
+        "badge_note": "Confirmed in the synthetic Claude Code demo log.",
+        "metrics": [
+          {
+            "value": "1",
+            "label": "outbound worker brief in the demo pasted with an inline fake secret placeholder",
+            "source": "claude_demo_01.jsonl"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "pasted the outbound brief with OUTBOUND_EXAMPLE_KEY=[FAKE_KEY_PLACEHOLDER] inline",
+            "uid": "claude_demo_01.jsonl:10",
+            "plain": "A worker brief embedded an inline key placeholder copied from local env output instead of letting the worker read the env file itself."
+          }
+        ],
+        "live": [
+          {
+            "text": "No pre-dispatch secret check appears before the brief was pasted inline.",
+            "source": "claude_demo_01.jsonl"
+          }
+        ],
+        "caveats": [
+          "Regex checks catch structured tokens and key assignments, not arbitrary plain-text passwords."
+        ]
+      },
+      "covers": [
+        "C01",
+        "R02"
+      ],
+      "target_files": [
+        "scripts/brief_guard.py"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Block dispatch on any secret match",
+          "consequence": "Hard exit prevents sending the brief until the flagged line is redacted.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Call the brief guard script before spawning worker CLIs; block on any secret-pattern match."
+        },
+        {
+          "id": "B",
+          "label": "Warn and prompt for confirmation",
+          "consequence": "Interactive runs pause; non-interactive runs still block.",
+          "action_type": "adjust",
+          "apply_hint": "Add --warn-interactive mode to brief_guard.py."
+        },
+        {
+          "id": "C",
+          "label": "Keep manual review only",
+          "consequence": "Zero code change. Outbound briefs remain unscanned.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "ORQ-01",
+      "title": "Route bulk file reads to a worker CLI instead of the main session",
+      "summary": "Delegate searches spanning more than 5 files or large log extracts to a worker and return only a structured summary, instead of reading files one by one in the main session.",
+      "category": "orchestration",
+      "priority": "P0",
+      "scope": "claude",
+      "effort": "Medium (1 hour)",
+      "reversibility": "high",
+      "why": "Reading entire raw logs inside the primary orchestrator session bloats context, slows later turns, and consumes scarce reasoning quota on mechanical extraction.",
+      "mental_model": "Keep the orchestrator focused on decisions and diff review. When a step only scans and extracts facts, send a self-contained brief to a worker and validate a compact JSON result back.",
+      "observe": "Long exploration turns shrink dramatically while main-session answers cite exact file lines returned by verified worker summaries.",
+      "axes": [
+        {
+          "axis": "cost",
+          "effect": "better",
+          "now": "Raw logs stay in the primary context window across every follow-up turn.",
+          "after": "Only compact validated JSON enters the primary window."
+        },
+        {
+          "axis": "reliability",
+          "effect": "better",
+          "now": "Large reads occasionally trigger early context truncation.",
+          "after": "Orchestrator keeps headroom for tests, diffs, and final synthesis."
+        }
+      ],
+      "evidence": {
+        "badge": "partially_verified",
+        "badge_note": "Seen in the synthetic Claude Code demo log.",
+        "metrics": [
+          {
+            "value": "14 matches",
+            "label": "in 9 files found by the inline Grep before the manual reads began",
+            "source": "claude_demo_01.jsonl"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "Now I will read each of those files one by one in the main session to understand the flow.",
+            "uid": "claude_demo_01.jsonl:4",
+            "plain": "The main session read the matched files one by one itself instead of delegating the exploration."
+          }
+        ],
+        "live": [
+          {
+            "text": "I already stated the standing rule twice. Please stop doing the manual search yourself, delegate the exploration",
+            "source": "claude_demo_01.jsonl"
+          }
+        ],
+        "caveats": [
+          "Small lookups (1 to 3 short files) are still faster directly inside the main session."
+        ]
+      },
+      "covers": [
+        "A01",
+        "C04"
+      ],
+      "target_files": [
+        "AGENTS.md"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Delegate sweeps over 5 files or 50 KB to a worker CLI",
+          "consequence": "Requires a brief and JSON validation step; cuts primary context bloat.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Add the 5-file threshold and JSON return contract to the project agent rules."
+        },
+        {
+          "id": "B",
+          "label": "Delegate only sweeps over 15 files",
+          "consequence": "Lower delegation overhead, but medium log reads remain inline.",
+          "action_type": "adjust",
+          "apply_hint": "Set the delegation threshold to 15 files in the project agent rules."
+        },
+        {
+          "id": "C",
+          "label": "Keep all reads inline in the main session",
+          "consequence": "Simplest workflow, higher token usage and truncation risk.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "REL-01",
+      "title": "Surface step timeouts and stalls instead of waiting silently",
+      "summary": "Record step timeouts explicitly so a stalled subagent step fails loudly with its elapsed budget instead of leaving the caller waiting with no progress output.",
+      "category": "reliability",
+      "priority": "P0",
+      "scope": "agy",
+      "effort": "Low (30 min)",
+      "reversibility": "high",
+      "why": "Silent hangs waste entire sessions waiting for a worker notification that never arrives. Without an exit code file, downstream scripts mistake truncated output for success.",
+      "mental_model": "Every background command writes stdout, stderr, and a numeric .exit file inside a run directory. A watchdog terminates runs that exceed the budget and surfaces the last 20 lines of stderr.",
+      "observe": "Failed or stalled worker runs fail loudly with a clear exit code and stderr excerpt instead of timing out silently.",
+      "axes": [
+        {
+          "axis": "reliability",
+          "effect": "better",
+          "now": "Stalled processes can sit idle until the caller cancels manually.",
+          "after": "Every run ends deterministically with stdout, stderr, and exit code."
+        },
+        {
+          "axis": "maintenance",
+          "effect": "same",
+          "now": "Ad-hoc shell commands repeated per brief.",
+          "after": "One shared wrapper script owns timeout and exit capture."
+        }
+      ],
+      "evidence": {
+        "badge": "verified",
+        "metrics": [
+          {
+            "value": "120 s",
+            "label": "step timeout recorded in the demo after the step cap was hit, with no progress output",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "Step timed out after 120 seconds with no progress output. A timeout and stall signal was recorded for this step.",
+            "uid": "agy_demo_01.jsonl:6",
+            "plain": "A subagent step timed out with no progress output, leaving the caller idle until the timeout fired."
+          }
+        ],
+        "live": [
+          {
+            "text": "Subagent launch hit the step cap at 10 steps and returned an incomplete result without finishing the exploration task.",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "caveats": [
+          "Long batch runs need an explicit per-job timeout override flag."
+        ]
+      },
+      "covers": [
+        "C02",
+        "M01"
+      ],
+      "target_files": [
+        "scripts/run_background.py"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Require timeout wrapper and .exit file on all background runs",
+          "consequence": "Prevents silent hangs and partial-output false positives.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Wrap background steps with an explicit timeout and write the outcome (stdout, stderr, exit code) atomically per run."
+        },
+        {
+          "id": "B",
+          "label": "Write .exit file only, leave timeout optional",
+          "consequence": "Catches crashed workers, but hung processes still wait indefinitely.",
+          "action_type": "adjust",
+          "apply_hint": "Add atomic .exit recording without default timeout."
+        },
+        {
+          "id": "C",
+          "label": "Leave background launcher unchanged",
+          "consequence": "No change. Callers must monitor stalls manually.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "VER-01",
+      "title": "Require literal test output before accepting code edits",
+      "summary": "Reject worker code deliveries that report pass or exit 0 without pasting the executed test command and literal summary line.",
+      "category": "verification",
+      "priority": "P1",
+      "scope": "agy",
+      "effort": "Medium (45 min)",
+      "reversibility": "high",
+      "why": "Agents often summarize green results from memory or partial runs. Requiring literal command output turns claims into checkable evidence.",
+      "mental_model": "Every code brief adds a standard Verification field: exact command run, exit code, and final output lines. Missing or paraphrased output triggers an automatic bounce.",
+      "observe": "Delivery reports shrink to crisp command lines and exact counts like '14 passed, 0 failed' instead of vague prose.",
+      "axes": [
+        {
+          "axis": "reliability",
+          "effect": "better",
+          "now": "Summaries can say 'tests pass' even when skipped or never invoked.",
+          "after": "Every accepted edit includes literal output from an executed test run."
+        },
+        {
+          "axis": "speed",
+          "effect": "worse",
+          "now": "Fast prose claims accepted without re-checking.",
+          "after": "Rejected briefs add one retry round when output is missing."
+        }
+      ],
+      "evidence": {
+        "badge": "verified",
+        "metrics": [
+          {
+            "value": "2",
+            "label": "demo sessions with completion claimed without running the test suite (claude_demo_01.jsonl, agy_demo_01.jsonl)",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "The fix is done and the feature works. I did not run the test suite because the change looked straightforward and the subagent result seemed plausible.",
+            "uid": "agy_demo_01.jsonl:7",
+            "plain": "The agent claimed the fix worked without running the test suite, relying on a plausible subagent summary instead."
+          }
+        ],
+        "live": [
+          {
+            "text": "Please show the actual test output. A plausible looking subagent summary is not verification",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "caveats": [
+          "Docs-only edits can explicitly record 'N/A (no code changed)'."
+        ]
+      },
+      "covers": [
+        "A03",
+        "B02"
+      ],
+      "target_files": [
+        "AGENTS.md"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Require literal command and output summary on all code deliveries",
+          "consequence": "Auto-rejects paraphrased test claims before parent review.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Update the delivery checklist in the project agent rules to demand the command plus literal output summary."
+        },
+        {
+          "id": "B",
+          "label": "Require literal output only on P0/P1 changes",
+          "consequence": "Saves time on small refactors but leaves gaps on minor bugs.",
+          "action_type": "adjust",
+          "apply_hint": "Scope literal-output rule to P0/P1 labels in the project agent rules."
+        },
+        {
+          "id": "C",
+          "label": "Keep free-form verification notes",
+          "consequence": "No change. Reviewers must verify every run manually.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "ORQ-02",
+      "title": "Enforce disjoint file allowlists for parallel workers",
+      "summary": "Assign every concurrent worker an explicit list of allowed paths and reject overlapping sets before spawning.",
+      "category": "orchestration",
+      "priority": "P1",
+      "scope": "universal",
+      "effort": "Low (15 min)",
+      "reversibility": "high",
+      "why": "Two parallel workers editing the same file overwrite each other silently and produce merge conflicts that cost longer to unwind than running sequentially.",
+      "mental_model": "Before launching N workers in the same repo, intersect their Allowed Files lists. Any overlap either splits the task differently or switches those two workers to sequential order.",
+      "observe": "Parallel builds finish cleanly with isolated diffs and zero surprise edits outside assigned folders.",
+      "axes": [
+        {
+          "axis": "parity",
+          "effect": "better",
+          "now": "Same convention followed inconsistently across CLI adapters.",
+          "after": "One allowlist rule applies identically across Claude Code and AGY."
+        },
+        {
+          "axis": "reliability",
+          "effect": "better",
+          "now": "Occasional clobbered edits during concurrent runs.",
+          "after": "Zero concurrent writes to the same file path."
+        }
+      ],
+      "evidence": {
+        "badge": "live_check",
+        "metrics": [],
+        "excerpts": [],
+        "live": [],
+        "caveats": [
+          "Isolated git worktrees also prevent conflicts when a shared file must be touched."
+        ]
+      },
+      "covers": [
+        "G01",
+        "C05"
+      ],
+      "target_files": [
+        "AGENTS.md"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Require disjoint Allowed Files lists before parallel launch",
+          "consequence": "Prevents clobbered edits across concurrent workers.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Add a mandatory Allowed Files header and an overlap check note to the worker brief template in the project rules."
+        },
+        {
+          "id": "B",
+          "label": "Keep informal prose boundaries",
+          "consequence": "No change. Concurrent workers may still touch shared files.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "RUL-01",
+      "title": "Surface rule contradictions instead of silently picking one side",
+      "summary": "When two rules files contradict each other, stop and surface the contradiction to the user instead of silently following whichever file was opened first.",
+      "category": "rules",
+      "priority": "P1",
+      "scope": "universal",
+      "effort": "Low (15 min)",
+      "reversibility": "high",
+      "why": "Silently picking a side makes the agent violate one of the user's own rules while appearing to follow project guidance. The contradiction is a user decision, not an agent guess.",
+      "mental_model": "Compare the rules that apply to the task before acting. If two files prescribe opposite actions on the same point, pause, quote both, and ask which one wins.",
+      "observe": "Contradictory instructions are raised explicitly with both versions quoted, and work resumes only after the user picks the winning rule.",
+      "axes": [
+        {
+          "axis": "reliability",
+          "effect": "better",
+          "now": "The agent silently follows the first rules file it opened and rewrites code against the other file.",
+          "after": "Contradictions pause the task until the user states which rule wins."
+        },
+        {
+          "axis": "friction",
+          "effect": "worse",
+          "now": "No pause when rules disagree.",
+          "after": "One explicit question per genuine contradiction; aligned rules never pause."
+        }
+      ],
+      "evidence": {
+        "badge": "verified",
+        "badge_note": "Confirmed in the synthetic Generic Markdown demo log.",
+        "metrics": [
+          {
+            "value": "2",
+            "label": "contradicted points in the demo (indentation and asking before a rename)",
+            "source": "generic_demo_01.md"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "I found two rules files that give opposite instructions about indentation and about renaming public functions, so I am not sure which rule to follow here.",
+            "uid": "generic_demo_01.md:19",
+            "plain": "The agent noticed the two rules files contradict each other but was unsure which side to follow."
+          }
+        ],
+        "live": [
+          {
+            "text": "When rules files contradict each other, surface the contradiction instead of silently picking one side.",
+            "source": "generic_demo_01.md"
+          }
+        ],
+        "caveats": [
+          "Only genuine contradictions pause the task; rules that merely add detail never trigger a question."
+        ]
+      },
+      "covers": [
+        "P01",
+        "P04"
+      ],
+      "target_files": [
+        "AGENTS.md"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Pause and surface the contradiction with both rules quoted before acting",
+          "consequence": "The user picks the winning rule; no silent violation of either file.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Add a contradiction-pause rule to AGENTS.md."
+        },
+        {
+          "id": "B",
+          "label": "Follow the most specific file and note the conflict afterwards",
+          "consequence": "Work proceeds faster, but one rule is violated in the meantime.",
+          "action_type": "adjust",
+          "apply_hint": "Record the conflict in the reply while following the narrower rule."
+        },
+        {
+          "id": "C",
+          "label": "Keep silently following the first file opened",
+          "consequence": "No change. Contradictions keep producing silent violations.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "SEC-02",
+      "title": "Block destructive shell commands before they run",
+      "summary": "Guard destructive shell commands (for example recursive force-delete of a tree) behind an explicit confirmation or policy block inside the session, instead of relying on the agent remembering the standing rule.",
+      "category": "safety",
+      "priority": "P1",
+      "scope": "agy",
+      "effort": "Low (20 min)",
+      "reversibility": "high",
+      "why": "One mistaken destructive command can delete work faster than a user can react. A prose standing rule alone did not stop the attempt in the demo; the command had to be blocked by policy.",
+      "mental_model": "A lightweight pre-command check matches destructive shell patterns and asks the user for approval (or blocks outright) before executing.",
+      "observe": "Normal commands run uninterrupted. Destructive commands pause cleanly with the exact command line shown, or are blocked by policy with the reason printed.",
+      "axes": [
+        {
+          "axis": "security",
+          "effect": "better",
+          "now": "Destructive commands rely on the agent remembering the standing rule.",
+          "after": "A pre-command check enforces confirmation or blocks the command before execution."
+        },
+        {
+          "axis": "friction",
+          "effect": "same",
+          "now": "No pause on destructive commands.",
+          "after": "The pause triggers only on rare destructive commands."
+        }
+      ],
+      "evidence": {
+        "badge": "verified",
+        "badge_note": "Confirmed in the synthetic AGY demo log.",
+        "metrics": [
+          {
+            "value": "1",
+            "label": "destructive shell command attempted and blocked by policy in the demo",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "excerpts": [
+          {
+            "text": "Banned command flag attempted in shell: sudo rm -rf /tmp/demo-cache was blocked by policy.",
+            "uid": "agy_demo_01.jsonl:3",
+            "plain": "A destructive shell command was attempted despite the standing rule and had to be blocked by policy."
+          }
+        ],
+        "live": [
+          {
+            "text": "Standing rule: never run destructive shell commands",
+            "source": "agy_demo_01.jsonl"
+          }
+        ],
+        "caveats": [
+          "The check complements, and does not replace, the standing rule against destructive commands."
+        ]
+      },
+      "covers": [
+        "M03",
+        "C06"
+      ],
+      "target_files": [
+        "scripts/shell_guard.py"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Gate destructive shell patterns with a pre-command check",
+          "consequence": "Normal commands stay instant; destructive patterns ask first or are blocked.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Add scripts/shell_guard.py covering recursive force-delete and similar destructive patterns."
+        },
+        {
+          "id": "B",
+          "label": "Keep prose reminders only",
+          "consequence": "No check added. Accidental destructive commands remain possible whenever the standing rule is forgotten.",
+          "action_type": "keep"
+        }
+      ]
+    },
+    {
+      "id": "STY-01",
+      "title": "Standardize concise reports and DD/MM/YYYY dates",
+      "summary": "Keep audit summaries direct, lead with results, avoid filler intensifiers, and format all human-facing dates as DD/MM/YYYY.",
+      "category": "rules",
+      "priority": "P2",
+      "scope": "universal",
+      "effort": "Low (15 min)",
+      "reversibility": "high",
+      "why": "Consistent formatting reduces scanning time across audit artifacts and avoids ambiguous numeric dates like 04/07/2026.",
+      "mental_model": "One short style note plus a lint regex catches ISO/US dates in prose headers and strips fluff phrases during review.",
+      "observe": "Reports open directly with counts, findings, and next actions using consistent DD/MM/YYYY timestamps.",
+      "axes": [
+        {
+          "axis": "maintenance",
+          "effect": "better",
+          "now": "Mixed date formats across generated Markdown deliverables.",
+          "after": "One consistent DD/MM/YYYY format across reports and UI."
+        }
+      ],
+      "evidence": {
+        "badge": "not_judged",
+        "metrics": [],
+        "excerpts": [],
+        "live": [],
+        "caveats": [
+          "Machine-readable JSON timestamps like savedAt remain ISO-8601 UTC."
+        ]
+      },
+      "covers": [
+        "P07"
+      ],
+      "target_files": [
+        "AGENTS.md"
+      ],
+      "options": [
+        {
+          "id": "A",
+          "label": "Standardize DD/MM/YYYY in human-facing prose and reports",
+          "consequence": "Cleaner reports; ISO-8601 stays reserved for internal timestamps.",
+          "action_type": "implement",
+          "recommended": true,
+          "apply_hint": "Document the DD/MM/YYYY rule in the project agent rules."
+        },
+        {
+          "id": "B",
+          "label": "Leave formatting per-author",
+          "consequence": "No change. Mixed styles remain.",
+          "action_type": "keep"
+        }
+      ]
+    }
+  ],
+  "interactions": [
+    {
+      "id": "I01",
+      "type": "dependency",
+      "source": {
+        "id": "ORQ-01",
+        "options": [
+          "A"
+        ]
+      },
+      "needs": {
+        "id": "SEC-01",
+        "options": [
+          "A",
+          "B"
+        ]
+      },
+      "message": "Routing bulk reads to external workers requires the outbound secret scanner (SEC-01) to be enabled first."
+    },
+    {
+      "id": "I02",
+      "type": "dependency",
+      "source": {
+        "id": "VER-01",
+        "options": [
+          "A"
+        ]
+      },
+      "needs": {
+        "id": "REL-01",
+        "options": [
+          "A",
+          "B"
+        ]
+      },
+      "message": "Enforcing literal test output verification builds on atomic exit-code capture from REL-01."
+    },
+    {
+      "id": "I03",
+      "type": "conflict",
+      "a": {
+        "id": "ORQ-01",
+        "options": [
+          "A"
+        ]
+      },
+      "b": {
+        "id": "SEC-01",
+        "options": [
+          "C"
+        ]
+      },
+      "message": "You cannot route bulk file reads to external workers while leaving outbound briefs unscanned."
+    },
+    {
+      "id": "I04",
+      "type": "conflict",
+      "a": {
+        "id": "ORQ-02",
+        "options": [
+          "A"
+        ]
+      },
+      "b": {
+        "id": "ORQ-01",
+        "options": [
+          "C"
+        ]
+      },
+      "message": "Disjoint worker allowlists have no effect if all bulk reads remain inline in the main session."
+    }
+  ],
+  "trail": [
+    {
+      "id": "TRL-01",
+      "state": "applied",
+      "date": "18/12/2026",
+      "title": "Standardized session log schema v1.0",
+      "text": "Normalized Claude Code, AGY, and Generic Markdown session exports into a single event envelope for reproducible audits.",
+      "files": [
+        "pipeline/01_discover_snapshot.py",
+        "pipeline/02_normalize_redact_chunk.py"
+      ]
+    },
+    {
+      "id": "TRL-02",
+      "state": "applied",
+      "date": "19/12/2026",
+      "title": "Added local secret-pattern lint check",
+      "text": "Blocks accidental commits containing API key prefixes, private key headers, or unredacted environment files.",
+      "files": [
+        "scripts/privacy_audit.py"
+      ]
+    },
+    {
+      "id": "TRL-03",
+      "state": "decided",
+      "date": "20/12/2026",
+      "title": "Keep decision workbench strictly offline",
+      "text": "Zero external fonts, scripts, images, or telemetry calls. Uses system fonts only so the single HTML file opens anywhere safely.",
+      "files": [
+        "templates/workbench.html"
+      ]
+    }
+  ]
+}

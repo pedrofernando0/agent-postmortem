@@ -1,0 +1,32 @@
+# Real run data and local snapshots (never commit real session logs)
+data/
+runs/
+demo_out/
+/workbench.html
+/catalog.json
+
+# Local config (may contain private paths)
+audit.config.json
+audit.config.demo.json
+audit.config.*.json
+!audit.config.example.json
+
+# Secrets and keys
+.env
+.env.*
+*.key
+*.pem
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# examples/ stays tracked on purpose: synthetic demo data only.
+# Never add real session logs under examples/.
+
+# OS and editor noise
+.DS_Store
+*.bak
